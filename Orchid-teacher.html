@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Program · Orchid</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#F6F8FA" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0B0F14" media="(prefers-color-scheme: dark)">
+<script>if ("serviceWorker" in navigator && location.protocol.startsWith("http")) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));</script>
+<meta name="description" content="A teacher's own class program, read live from the admin's class program board.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+:root{
+  --paper:#F6F8FA; --surface:#FFFFFF; --surface-2:#F1F4F7; --surface-3:#E8ECF1;
+  --ink:#0F172A; --ink-2:#475569; --ink-3:#6B7280;
+  --rule:#E6EAF0; --rule-2:#D3DAE3;
+  --accent:#A9F0CC; --accent-ink:#0B3D2B; --accent-soft:#E4F8EE; --accent-line:#5FD39A;
+  --primary:#0F172A; --primary-ink:#FFFFFF;
+  --warn:#8E5200; --warn-soft:#FBF0DC; --crit:#DC2626; --crit-soft:#FAE6E4; --ok:#15803D; --ok-soft:#DDF5E8;
+  --chip-s:60%; --chip-l:94%; --chip-border-l:82%; --chip-text-l:28%; --chip-bar-l:48%;
+  --free-line:#EDF0F4;
+  --shade:0 1px 2px rgba(15,23,42,.04),0 8px 24px -16px rgba(15,23,42,.14);
+  --shade-2:0 1px 2px rgba(15,23,42,.05),0 16px 40px -20px rgba(15,23,42,.22);
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --paper:#0B0F14; --surface:#131920; --surface-2:#1A222B; --surface-3:#222B35;
+    --ink:#E6EBF2; --ink-2:#A3AEBC; --ink-3:#7C8794;
+    --rule:#222B35; --rule-2:#303A46;
+    --accent:#2FA36B; --accent-ink:#BDF3D8; --accent-soft:#12291E; --accent-line:#3FBF7F;
+    --primary:#E6EBF2; --primary-ink:#0B0F14;
+    --warn:#DDA25B; --warn-soft:#2C2416; --crit:#F87171; --crit-soft:#33191A; --ok:#6FC298; --ok-soft:#173226;
+    --chip-s:38%; --chip-l:16%; --chip-border-l:26%; --chip-text-l:78%; --chip-bar-l:55%;
+    --free-line:#1B232C;
+    --shade:0 1px 2px rgba(0,0,0,.35),0 8px 24px -16px rgba(0,0,0,.6);
+    --shade-2:0 1px 2px rgba(0,0,0,.4),0 16px 40px -20px rgba(0,0,0,.7);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#0B0F14; --surface:#131920; --surface-2:#1A222B; --surface-3:#222B35;
+  --ink:#E6EBF2; --ink-2:#A3AEBC; --ink-3:#7C8794;
+  --rule:#222B35; --rule-2:#303A46;
+  --accent:#2FA36B; --accent-ink:#BDF3D8; --accent-soft:#12291E; --accent-line:#3FBF7F;
+  --primary:#E6EBF2; --primary-ink:#0B0F14;
+  --warn:#DDA25B; --warn-soft:#2C2416; --crit:#F87171; --crit-soft:#33191A; --ok:#6FC298; --ok-soft:#173226;
+  --chip-s:38%; --chip-l:16%; --chip-border-l:26%; --chip-text-l:78%; --chip-bar-l:55%;
+  --free-line:#1B232C;
+  --shade:0 1px 2px rgba(0,0,0,.35),0 8px 24px -16px rgba(0,0,0,.6);
+  --shade-2:0 1px 2px rgba(0,0,0,.4),0 16px 40px -20px rgba(0,0,0,.7);
+  color-scheme:dark;
+}
+
+*{box-sizing:border-box}
+html{zoom:.88}  /* the whole page a notch smaller; breakpoints below are in real screen pixels */
+body{margin:0;background:var(--paper);color:var(--ink);font-family:Inter,"Segoe UI",system-ui,sans-serif;font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased;font-feature-settings:"cv11","ss01"}
+h1,h2,h3{margin:0;text-wrap:balance;letter-spacing:-.015em}
+p{margin:0}
+a{color:inherit}
+.num{font-variant-numeric:tabular-nums}
+[hidden]{display:none !important}
+:focus-visible{outline:2px solid var(--accent-line);outline-offset:2px}
+.lab{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
+
+/* ---------- top bar: the mark, the school, and who is signed in ---------- */
+.app{display:flex;flex-direction:column;min-height:100vh}
+.content{flex:1 1 auto;min-width:0;display:flex;flex-direction:column}
+.content > main{flex:1 0 auto;width:100%}
+.topbar{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:14px;padding:10px 28px;background:var(--surface)}
+.brand{display:flex;align-items:center;gap:10px;padding:2px 0;font-weight:700;font-size:17px;letter-spacing:-.02em;text-decoration:none}
+.glyph{display:inline-grid;grid-template-columns:repeat(3,5px);gap:1px}
+.glyph i{width:5px;height:5px;background:var(--ink)}
+.glyph i.g{background:#F472B6}
+.school-card{display:flex;gap:10px;align-items:center;min-width:0;padding:6px 12px 6px 6px;margin-left:6px;padding-left:16px}
+.seal{width:34px;height:34px;flex:none;border-radius:50%;background:var(--surface-2);color:var(--ink);display:grid;place-items:center;font-weight:700;font-size:11px;letter-spacing:-.01em}
+.nav-school{min-width:0}
+.school{font-size:13px;font-weight:600;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sub{color:var(--ink-3);font-size:11px;line-height:1.35;margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* who is signed in: the card at the right of the bar is the picker */
+.user-card{position:relative;display:flex;gap:10px;align-items:center;margin-left:auto;padding:6px 8px 6px 6px;border-radius:999px;background:var(--surface-2);max-width:280px}
+.user-card .avatar{width:34px;height:34px;font-size:12px}
+.user-b{display:flex;flex-direction:column;min-width:0;flex:1}
+.user-b .lab{font-size:9.5px;letter-spacing:.07em;margin-bottom:1px}
+.user-b select{appearance:none;font:600 13px/1.3 Inter,sans-serif;color:var(--ink);background:transparent;border:0;padding:0 22px 0 0;min-width:0;width:100%;cursor:pointer;text-overflow:ellipsis;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:calc(100% - 9px) 50%,calc(100% - 5px) 50%;background-size:4px 4px,4px 4px;background-repeat:no-repeat}
+@media (max-width:800px){
+  .topbar{padding:10px 14px;gap:10px}
+  .school-card{display:none}
+  .user-b .lab{display:none}
+}
+
+/* ---------- page head: the title row with the week's controls ---------- */
+.wrap{max-width:none;margin:0;padding:0 28px}
+.page-head{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;padding:26px 0 20px}
+@media (max-width:900px){.wrap{padding:0 14px}}
+#notice:empty{display:none}
+#notice{margin-bottom:20px}
+
+/* ---------- controls ---------- */
+.field{display:flex;align-items:center;gap:8px;min-width:0}
+.field > label{font-size:12.5px;color:var(--ink-3);font-weight:500;white-space:nowrap}
+select,.inp{appearance:none;font:500 13px/1 Inter,sans-serif;color:var(--ink);background:var(--surface);border:1px solid var(--rule-2);border-radius:999px;padding:10px 14px;min-width:0}
+select{padding-right:34px;min-width:200px;max-width:280px;cursor:pointer;text-overflow:ellipsis;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:calc(100% - 17px) 51%,calc(100% - 12px) 51%;background-size:5px 5px,5px 5px;background-repeat:no-repeat}
+select:hover{background-color:var(--surface-2)}
+.btn{appearance:none;cursor:pointer;font:600 13px/1 Inter,sans-serif;color:var(--ink);background:var(--surface);border:1px solid var(--rule-2);border-radius:999px;padding:10px 16px;display:inline-flex;align-items:center;gap:8px;white-space:nowrap;text-decoration:none}
+.btn:hover{background:var(--surface-2)}
+.btn svg{flex:none}
+.btn-primary{background:var(--primary);color:var(--primary-ink);border-color:var(--primary)}
+.btn-primary:hover{background:var(--primary);opacity:.85}
+.btn-sm{padding:7px 12px;font-size:12px}
+.btn-block{width:100%;justify-content:center}
+
+/* ---------- layout: one column ---------- */
+.cols{padding-bottom:32px}
+
+/* ---------- who I am, in the page head ---------- */
+.who{display:flex;align-items:center;gap:14px;min-width:0}
+.avatar{width:40px;height:40px;flex:none;border-radius:50%;display:grid;place-items:center;background:hsl(var(--h) var(--chip-s) var(--chip-l));color:hsl(var(--h) 46% var(--chip-text-l));font-weight:700;font-size:13px;letter-spacing:.01em}
+.avatar.xl{width:52px;height:52px;font-size:17px;box-shadow:0 0 0 3px var(--surface),0 0 0 4px var(--rule)}
+.avatar.sm{width:36px;height:36px;font-size:12px}
+.who-n{font-size:24px;font-weight:700;letter-spacing:-.02em;line-height:1.2}
+.who-s{font-size:13px;color:var(--ink-3);margin-top:3px}
+.adv{display:inline-flex;align-items:center;margin-left:8px;padding:2px 8px;border-radius:999px;background:var(--accent-soft);color:var(--accent-ink);font-size:10px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;vertical-align:2px}
+
+/* ---------- panels ---------- */
+.panel{background:var(--surface);border-radius:16px;box-shadow:var(--shade);overflow:hidden}
+.panel-head{padding:16px 20px;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline}
+.board-title{font-size:16px;font-weight:600}
+.board-note{font-size:12.5px;color:var(--ink-3)}
+.panel-head .sp{flex:1}
+.layout{display:grid;grid-template-columns:minmax(0,1fr);gap:22px;align-items:start;min-width:0}
+.layout > *{min-width:0}   /* a grid child defaults to min-width:auto, which lets the file rows push past the screen */
+
+.empty{padding:40px 20px;text-align:center;color:var(--ink-3);font-size:13px;display:flex;flex-direction:column;gap:8px;align-items:center;line-height:1.5}
+.empty b{color:var(--ink);font-size:15px;font-weight:600}
+
+/* ---------- section cards ---------- */
+.rooms-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:12px}
+.rooms-head h2{font-size:16px;font-weight:600}
+/* the sections read as a nav: the section's name, its adviser under it, and a bar under the open one */
+.rooms{display:flex;gap:2px;overflow-x:auto;padding-bottom:2px;scrollbar-width:thin}
+.rooms .seccard{flex:0 0 auto}
+.rooms .empty{flex:1}
+.seccard{position:relative;display:flex;flex-direction:column;gap:2px;padding:6px 18px 12px;background:none;color:var(--ink);cursor:pointer;text-align:left}
+.seccard::after{content:"";position:absolute;left:18px;right:18px;bottom:0;height:2px;border-radius:2px;background:transparent}
+.seccard:hover::after{background:var(--rule-2)}
+.seccard[aria-pressed="true"]::after{background:var(--accent-line)}
+.seccard-name{font-weight:600;font-size:24px;letter-spacing:-.02em;line-height:1.2;color:var(--ink-3);white-space:nowrap}
+.seccard[aria-pressed="true"] .seccard-name{color:var(--ink)}
+.seccard-adv{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink-3);line-height:1.45}
+.seccard-adv .you{display:inline-block;margin-left:5px;padding:0 6px;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-size:9px;font-weight:700;letter-spacing:.06em;vertical-align:1px}
+
+/* ---------- section detail panel ---------- */
+.dlg-head{padding:14px 18px 12px}
+.dlg-title-row{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.dlg-title{font-size:17px;font-weight:700;letter-spacing:-.02em;line-height:1.15}
+.dlg-sub{font-size:12.5px;color:var(--ink-3);margin-top:3px}
+.dlg-body{padding:14px 18px 16px}
+.dlg-body > * + *{margin-top:26px}   /* the blocks carry no rules, so the gap is what separates them */
+/* lessons, quizzes and handed-in sit side by side; each keeps its own height, so a short block ends early */
+.shelf{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:26px 20px;align-items:start}
+.shelf > *{min-width:0}
+.shelf .mats{grid-template-columns:minmax(0,1fr)}
+.shelf .quizform .inp{flex:1 1 100%}
+.shelf .quizform .inp[type="date"]{flex:1 1 130px}
+.shelf .quizform .inp[type="number"]{flex:1 1 84px}
+.shelf .quizform .btn{flex:1 1 100%;justify-content:center}
+.dlg-row{display:flex;align-items:center;gap:10px}
+.dlg-row .btn{padding:4px 10px;font-size:11px;letter-spacing:0;text-transform:none}
+.dlg-h{font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);margin-bottom:8px}
+/* lessons: the materials a teacher has put up for this section */
+/* columns sized to what a row actually holds, so a short entry does not stretch to half the panel */
+.mats{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));gap:8px}
+.mat{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:12px;background:var(--surface-2);min-width:0}
+.mat:hover{background:var(--surface-3)}
+.ftype{width:34px;height:34px;flex:none;border-radius:9px;display:grid;place-items:center;font-size:9px;font-weight:700;letter-spacing:.05em;background:var(--surface);color:var(--ink-2)}
+.ftype.pdf{background:#FDE8E8;color:#B42318}
+.ftype.doc{background:#E3EDFB;color:#1D4ED8}
+.ftype.ppt{background:#FDEBDC;color:#C2410C}
+.ftype.xls{background:#DFF5E8;color:#15803D}
+.ftype.link{background:#EDE9FE;color:#6D28D9}
+.ftype.quiz{background:var(--accent-soft);color:var(--accent-ink)}
+.mat-b{display:flex;flex-direction:column;min-width:0}
+.mat-n{font-weight:600;font-size:12.5px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mat-s{font-size:11.5px;color:var(--ink-3);line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mat.new{background:var(--accent-soft)}
+.htag{margin-left:auto;flex:none;padding:2px 8px;border-radius:999px;background:var(--ok-soft);color:var(--ok);font-size:9.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase}
+.mat .btn-x{margin-left:auto;flex:none;width:24px;height:24px;padding:0;border-radius:8px;border-color:transparent;
+  background:transparent;color:var(--ink-4);font-size:15px;line-height:1;display:grid;place-items:center}
+.mat .btn-x:hover{background:var(--crit-soft);color:var(--crit);border-color:transparent}
+.htag+.btn-x{margin-left:6px}
+/* posting a quiz: a title, the day it is due, and what it is out of */
+.quizform{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 12px}
+.quizform .inp{flex:1 1 180px;font-size:12.5px;padding:9px 13px}
+.quizform .inp[type="date"]{flex:0 1 150px}
+.quizform .inp[type="number"]{flex:0 1 96px}
+.quizform .btn{flex:none}
+@media (max-width:480px){.quizform .inp,.quizform .btn{flex:1 1 100%}}
+.tlist{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media (max-width:480px){.tlist{grid-template-columns:1fr}}
+.tcard{display:flex;gap:9px;align-items:center;padding:7px 10px;border-radius:12px;background:var(--surface-2)}
+.tcard.me{background:var(--accent-soft)}
+.tcard-b{display:flex;flex-direction:column;min-width:0}
+.tcard-n{font-weight:600;font-size:12.5px;line-height:1.3;overflow-wrap:anywhere}
+.tcard-s{font-size:11.5px;color:var(--ink-3);line-height:1.35}
+.tcard .you{display:inline-block;margin-left:6px;padding:0 6px;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-size:9px;font-weight:700;letter-spacing:.06em;vertical-align:1px}
+.tcard .you.adv2{background:var(--surface-2);color:var(--ink-2)}
+.tcard.me .you.adv2{background:var(--surface)}
+.dlg-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:4px 16px;font-size:13px}
+.dlg-list li{display:flex;justify-content:space-between;gap:10px;padding:5px 0}
+.dlg-list li span:last-child{color:var(--ink-2);text-align:right}
+.roster-cols{display:grid;grid-template-columns:1fr 1fr;gap:0 20px;align-items:start}
+.roster{list-style:none;margin:0;padding:0;font-size:12.5px}
+.roster li{display:flex;gap:8px;padding:3px 0;break-inside:avoid}
+.roster li i{font-style:normal;font-size:11.5px;color:var(--ink-3);width:22px;flex:none;text-align:right;font-variant-numeric:tabular-nums}
+.roster li.head{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
+@media (max-width:480px){.roster-cols{grid-template-columns:1fr}}
+.enroll{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.enroll li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;border-radius:14px;background:var(--surface-2)}
+.enroll b{display:block;font-size:13px;font-weight:600}
+.enroll-s{font-size:12px;color:var(--ink-3)}
+
+/* Faculty (meetings, department work): plain white in either theme */
+.wh{--chip-s:0% !important;--chip-l:100% !important;--chip-border-l:80% !important;--chip-text-l:22% !important;--chip-bar-l:70% !important;--ink-2:#4B5563;--ink-3:#6B7280}
+
+footer{padding:8px 28px 36px;color:var(--ink-3);font-size:12px;line-height:1.6}
+footer b{color:var(--ink-2);font-weight:600}
+footer a{color:var(--ink-2)}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--primary);color:var(--primary-ink);font-size:13px;font-weight:500;padding:10px 16px;border-radius:999px;box-shadow:0 10px 24px -10px rgba(0,0,0,.5);z-index:20}
+@media (prefers-reduced-motion:no-preference){.toast{animation:rise .25s ease}}
+@keyframes rise{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
+@media print{
+  body{background:#fff}
+  .no-print{display:none !important}
+  .panel,.seccard{box-shadow:none;break-inside:avoid}
+}
+</style>
+</head>
+<body>
+
+<div class="app" id="app">
+
+  <header class="topbar no-print">
+    <a class="brand" href="Orchid-join.html" aria-label="Orchid home">
+      <span class="glyph" aria-hidden="true"><i></i><i></i><i class="g"></i><i></i><i class="g"></i><i></i><i class="g"></i><i></i><i></i></span>
+      <span>Orchid</span>
+    </a>
+    <div class="school-card">
+      <div class="seal" id="seal" aria-hidden="true">FN</div>
+      <div class="nav-school">
+        <div class="school" id="schoolName">Class program</div>
+        <div class="sub" id="schoolSub">Teacher's program</div>
+      </div>
+    </div>
+    <div class="user-card">
+      <span class="avatar" id="meAvatar" style="--h:212" aria-hidden="true">—</span>
+      <div class="user-b">
+        <label class="lab" for="me">Signed in as</label>
+        <select id="me" aria-label="Teacher"></select>
+      </div>
+    </div>
+  </header>
+
+  <div class="content">
+    <main class="wrap">
+      <div class="page-head">
+        <div id="who" class="who"><h1 class="who-n">My program</h1></div>
+      </div>
+
+      <div id="notice"></div>
+
+      <div class="cols">
+        <div class="layout" id="layout">
+          <section class="secs" aria-label="My sections">
+            <div class="rooms-head"><h2>My sections</h2></div>
+            <div class="rooms" id="rooms"></div>
+          </section>
+
+          <input type="file" id="matFile" multiple hidden aria-hidden="true">
+          <section class="panel detail" id="secDetail" aria-labelledby="secDlgTitle">
+            <div class="dlg-head">
+              <div class="dlg-title-row">
+                <div>
+                  <h2 class="dlg-title" id="secDlgTitle">Section</h2>
+                  <div class="dlg-sub" id="secDlgSub"></div>
+                </div>
+              </div>
+            </div>
+            <div class="dlg-body" id="secDlgBody"></div>
+          </section>
+        </div>
+      </div>
+    </main>
+
+    <footer>
+      <span id="footText"></span><br>
+      <span class="no-print">This page reads the program the admin builds on the <a href="Orchid-admin.html">class program board</a>. Nothing here can be edited.</span>
+    </footer>
+  </div>
+
+</div>
+
+<script src="orchid.js?v=2"></script>
+<script>
+/* ---------- the board's storage, read here, never written ---------- */
+const PARAMS = new URLSearchParams(location.search);
+/* signed in on this browser, with no board named in the address bar: go to the board this person
+   belongs to, on the page their role belongs on. Nobody signed in still gets the demo board. */
+if (window.Orchid && window.top === window.self) {   // a preview embedded in a page is left where it is
+  const s = Orchid.session();
+  if (s && s.school && s.level && !Orchid.params()) location.replace(Orchid.link(Orchid.HOME[s.role] || "Orchid-teacher.html", {}));
+}
+// ?school=…&level=… follows that school's year-level board (see orchid.js); without them, the demo board
+const MANAGED = window.Orchid && PARAMS.get("school") && Number(PARAMS.get("level")) ? { school: PARAMS.get("school"), level: Number(PARAMS.get("level")) } : null;
+const STORE = MANAGED ? Orchid.boardKey(MANAGED.school, MANAGED.level) : "classProgramBoard.v1";
+const MY_KEY = "classProgramBoard.teacher";        // which teacher this browser is signed in as
+const POLL_URL_MS = 60 * 1000;                     // how often a ?src= link is re-fetched
+const POLL_LOCAL_MS = 4 * 1000;                    // fallback when the storage event does not fire
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fmt = m => (Math.floor(m / 60) % 12 || 12) + ":" + String(m % 60).padStart(2, "0");
+const hrs = m => { const h = Math.floor(m / 60), r = m % 60; return r ? `${h}h ${r}m` : `${h}h`; };
+const PARTICLES = ["delos", "dela", "de", "del", "san", "santa"];
+function surname(full) { const w = (full || "").trim().split(" "); if (w.length > 2 && PARTICLES.includes(w[w.length - 2].toLowerCase())) return w.slice(-2).join(" "); return w[w.length - 1]; }
+// "Lorenzo C. Abad" -> "Abad, Lorenzo C."; "Grace Ann delos Reyes" -> "delos Reyes, Grace Ann"
+function lastFirst(full) { const f = (full || "").trim(), sn = surname(f); const rest = f.slice(0, f.length - sn.length).trim(); return rest ? sn + ", " + rest : sn; }
+function initials(full) { const w = (full || "").replace(/^Ma\.\s*/, "M").split(" ").filter(Boolean); if (!w.length) return "?"; return (w[0][0] + (surname(full)[0] || "")).toUpperCase(); }
+const schoolInitials = n => (n || "").split(" ").filter(w => /^[A-Z]/.test(w) && !["Of", "The", "And"].includes(w)).map(w => w[0]).join("").slice(0, 3) || "CP";
+const ago = t => { if (!t) return ""; const s = Math.max(0, Math.round((Date.now() - t) / 1000)); if (s < 10) return "just now"; if (s < 60) return s + "s ago"; const m = Math.round(s / 60); if (m < 60) return m + " min ago"; const h = Math.round(m / 60); if (h < 24) return h + " h ago"; return new Date(t).toLocaleDateString(undefined, { month: "short", day: "numeric" }) + " " + new Date(t).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }); };
+
+/* accept what the board saves or exports; anything else is refused */
+function normalize(raw) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw) || !Array.isArray(raw.schedule)) throw new Error("not a class program file");
+  const d = {
+    school: Object.assign({ name: "Class program", division: "", sy: "" }, raw.school || {}),
+    days: Array.isArray(raw.days) && raw.days.length ? raw.days.map(String) : ["Mon", "Tue", "Wed", "Thu", "Fri"],
+    day: raw.day && Number.isFinite(raw.day.start) && Number.isFinite(raw.day.end) && raw.day.end > raw.day.start ? { start: raw.day.start, end: raw.day.end } : { start: 6 * 60, end: 18 * 60 + 30 },
+    sections: (raw.sections || []).filter(x => x && x.id), subjects: (raw.subjects || []).filter(x => x && x.id), teachers: (raw.teachers || []).filter(x => x && x.id),
+    breaks: (raw.breaks || []).filter(b => b && Number.isFinite(b.start) && Number.isFinite(b.end) && b.end > b.start),
+    schedule: raw.schedule.filter(e => e && Number.isFinite(e.start) && Number.isFinite(e.end) && e.end > e.start && e.day && e.section),
+    updatedAt: Number.isFinite(raw.updatedAt) ? raw.updatedAt : null,
+  };
+  const HUES = [212, 352, 264, 172, 26, 96, 320, 44, 190, 300, 60, 140, 238, 8, 120];
+  d.subjects.forEach((s, i) => { if (typeof s.hue !== "number") s.hue = HUES[i % HUES.length]; });
+  d.sections.forEach((s, i) => { if (typeof s.hue !== "number") s.hue = HUES[(i + 3) % HUES.length]; });
+  return d;
+}
+
+/* ---------- source: this browser, a file, or a followed link ---------- */
+let DATA = null, SUB = {}, SEC = {}, TCH = {};
+const src = { kind: "local", url: "", raw: "", seen: 0, fileName: "", error: "" };
+/* who is at the keyboard: the signed-in teacher if there is one, otherwise whoever this browser last
+   picked. A signed-in teacher cannot switch to somebody else's program. */
+const WHO = window.Orchid && Orchid.whoami ? Orchid.whoami() : null;
+const SIGNED_IN = !!(WHO && WHO.role === "teacher");
+let me = SIGNED_IN ? WHO.id : "";
+if (!me) { try { me = PARAMS.get("teacher") || localStorage.getItem(MY_KEY) || ""; } catch (e) {} }
+
+function adopt(raw, kind, extra) {
+  try {
+    const d = normalize(typeof raw === "string" ? JSON.parse(raw) : raw);
+    const text = typeof raw === "string" ? raw : JSON.stringify(raw);
+    const changed = text !== src.raw;
+    src.raw = text; src.kind = kind; src.error = "";
+    if (changed) src.seen = Date.now();
+    Object.assign(src, extra || {});
+    DATA = d;
+    render();
+    if (changed && extra && extra.announce) toast(extra.announce);
+    return changed;
+  } catch (e) { src.error = e.message; render(); return false; }
+}
+function readLocal(announce) {
+  let raw = null;
+  try { raw = localStorage.getItem(STORE); } catch (e) {}
+  if (raw == null) { DATA = null; src.kind = "local"; src.error = ""; render(); return; }
+  if (raw === src.raw && src.kind === "local") return;
+  adopt(raw, "local", { announce: announce ? "Program updated by the admin" : "" });
+}
+async function readUrl(announce) {
+  if (!src.url) return;
+  try {
+    const r = await fetch(src.url, { cache: "no-store" });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    adopt(await r.text(), "url", { announce: announce ? "Program updated at the followed link" : "" });
+  } catch (e) { src.error = "Could not fetch the link: " + e.message; render(); }
+}
+/* live: the board's save() fires a storage event in every other tab of this browser */
+addEventListener("storage", e => { if (e.key === STORE && src.kind === "local") readLocal(true); });
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") refresh(true); });
+addEventListener("focus", () => refresh(true));
+setInterval(() => { if (src.kind === "local") readLocal(true); }, POLL_LOCAL_MS);
+setInterval(() => { if (src.kind === "url") readUrl(true); }, POLL_URL_MS);
+function refresh(quiet) { if (src.kind === "url") readUrl(quiet); else if (src.kind === "local") readLocal(quiet); }
+
+/* ---------- render ---------- */
+function rebuild() {
+  SUB = Object.fromEntries(DATA.subjects.map(s => [s.id, s]));
+  SEC = Object.fromEntries(DATA.sections.map(s => [s.id, s]));
+  TCH = Object.fromEntries(DATA.teachers.map(t => [t.id, t]));
+}
+function render() {
+  if (!DATA) { renderEmpty(); return; }
+  rebuild();
+  $("schoolName").textContent = DATA.school.name || "Class program";
+  $("schoolSub").textContent = [DATA.school.division, DATA.school.sy].filter(Boolean).join(" · ") || "Teacher's program";
+  $("seal").textContent = schoolInitials(DATA.school.name);
+  document.title = (TCH[me] ? TCH[me].name + " · " : "") + "My Program · " + (DATA.school.name || "Orchid");
+  // a teacher still waiting on the admin gets the name and the way back out before the page bails
+  if (MANAGED && me && !TCH[me]) { renderIdentity(); renderNotOnBoard(); return; }
+  if (!TCH[me] && !SIGNED_IN) me = DATA.teachers.length ? DATA.teachers[0].id : "";
+  renderIdentity();
+  const t = TCH[me];
+  if (!t) { renderNoTeacher(); return; }
+  const mine = DATA.schedule.filter(e => e.teacher === t.id).sort((a, b) => DATA.days.indexOf(a.day) - DATA.days.indexOf(b.day) || a.start - b.start);
+  $("notice").innerHTML = "";
+  renderWho(t, mine);
+  renderRooms(t, mine);
+  const mineSecs = DATA.sections.filter(x => x.adviser === t.id || mine.some(e => e.section === x.id));
+  if (!openedFromUrl && PARAMS.get("sec") && SEC[PARAMS.get("sec")]) { openedFromUrl = true; selSec = PARAMS.get("sec"); } // ?sec=S1 selects that section on load
+  const cur = SEC[selSec] && mineSecs.some(x => x.id === selSec) ? SEC[selSec] : mineSecs[0];
+  if (cur) openSection(cur); else $("secDetail").hidden = true;
+  $("footText").innerHTML = `<b>${esc(DATA.school.name)}</b>${DATA.school.division ? " · " + esc(DATA.school.division) : ""}${DATA.school.sy ? " · " + esc(DATA.school.sy) : ""} · program for ${esc(t.name)}`;
+}
+function renderEmpty() {
+  $("notice").innerHTML = "";
+  $("me").innerHTML = `<option value="">—</option>`;
+  $("meAvatar").textContent = "—";
+  $("rooms").innerHTML = ""; $("secDetail").hidden = true;
+  $("footText").textContent = "";
+  $("who").innerHTML = `<h1 class="who-n">My program</h1>`;
+  $("notice").innerHTML = `<div class="panel"><div class="empty"><b>No program to show yet</b>
+    <span>${src.kind === "local" ? (MANAGED ? "This level's admin has not opened its board yet. Your program appears here once they do." : `Open the <a href="Orchid-admin.html">class program board</a> in this browser once, so it saves its program here.`) : `The link did not contain a class program.`}</span></div></div>`;
+}
+// a teacher who joined their school but is not on the level's board yet: not onboarded, or the board has not opened since
+function renderNotOnBoard() {
+  const t = Orchid.load().teachers.find(x => x.id === me), onboarded = t && t.status === "onboarded";
+  $("me").innerHTML = `<option value="">${esc(t ? t.name : "—")}</option>` + DATA.teachers.map(x => `<option value="${esc(x.id)}">${esc(x.name || x.id)}</option>`).join("");
+  $("meAvatar").textContent = t ? initials(t.name) : "—";
+  $("who").innerHTML = `<div class="avatar xl" style="--h:212">${esc(t ? initials(t.name) : "?")}</div><div><h1 class="who-n">${esc(t ? t.name : "My program")}</h1></div>`;
+  $("rooms").innerHTML = ""; $("secDetail").hidden = true;
+  $("notice").innerHTML = `<div class="panel"><div class="empty"><b>${onboarded ? "You are onboarded" : "Waiting to be onboarded"}</b><span>${onboarded
+    ? "Your program appears here the next time your admin opens the board."
+    : `Your ${esc(Orchid.levelLabel(MANAGED.level))} admin onboards you from their console. Your program appears here after that.`}</span></div></div>`;
+}
+function renderNoTeacher() {
+  $("who").innerHTML = `<h1 class="who-n">My program</h1>`;
+  $("notice").innerHTML = `<div class="panel"><div class="empty"><b>No teachers on the roster yet</b><span>When the admin adds teachers under Setup, pick your name in the menu.</span></div></div>`;
+  $("rooms").innerHTML = "";
+}
+/* the profile column: who I am, then the facts of my week */
+/* the name at the top right. Signed in, it is fixed and carries the way back out; on the demo board it
+   stays a picker, so one browser can look through any teacher's program. */
+function renderIdentity() {
+  const sel = $("me");
+  if (!sel) return;
+  if (!SIGNED_IN) {
+    sel.innerHTML = DATA.teachers.map(t => `<option value="${esc(t.id)}"${t.id === me ? " selected" : ""}>${esc(t.name || t.id)}</option>`).join("") || `<option value="">No teachers yet</option>`;
+    return;
+  }
+  const t = TCH[me];
+  sel.innerHTML = `<option value="${esc(me)}">${esc(t ? t.name : WHO.person.name)}</option>`;
+  sel.disabled = true;
+  sel.title = "Signed in. Sign out to come back as somebody else.";
+  if (!$("signOut")) {
+    const b = document.createElement("button");
+    b.type = "button"; b.id = "signOut"; b.textContent = "Sign out";
+    b.style.cssText = "background:none;border:0;padding:0;margin-top:3px;color:var(--ink-3);font:500 11px/1 var(--sans);cursor:pointer;text-align:left";
+    b.onclick = () => { Orchid.signOut(); location.href = "Orchid-join.html"; };
+    sel.parentElement.appendChild(b);
+  }
+}
+function renderWho(t, mine) {
+  const sub = SUB[t.subject], adv = DATA.sections.filter(s => s.adviser === t.id);
+  const hue = Orchid.teacherHue(t, DATA.sections, sub); // the section they advise, or their learning area
+  const sections = [...new Set(mine.map(e => e.section))].map(id => SEC[id]).filter(Boolean);
+  const minutes = mine.reduce((n, e) => n + (e.end - e.start), 0);
+  const days = [...new Set(mine.map(e => e.day))].length;
+  $("meAvatar").textContent = initials(t.name); $("meAvatar").style.setProperty("--h", hue);
+  $("who").innerHTML = `
+    <div class="avatar xl" style="--h:${hue}">${esc(initials(t.name))}</div>
+    <div>
+      <h1 class="who-n">${esc(t.name || t.id)}${adv.length ? `<span class="adv">Adviser · ${esc(adv[0].name)}</span>` : ""}</h1>
+      <div class="who-s">${sub ? esc(sub.name) + " · " : ""}${sections.length} section${sections.length === 1 ? "" : "s"} · ${mine.length} class${mine.length === 1 ? "" : "es"} and ${esc(hrs(minutes))} a week${DATA.school.sy ? " · " + esc(DATA.school.sy) : ""}</div>
+    </div>`;
+}
+/* one card per section this teacher handles, in the section's calendar colour */
+function renderRooms(t, mine) {
+  const secs = DATA.sections.filter(s => s.adviser === t.id || mine.some(e => e.section === s.id));
+  $("rooms").innerHTML = secs.map(sec => {
+    const adviser = TCH[sec.adviser], isAdv = adviser && adviser.id === t.id;
+    return `<article class="seccard" role="button" tabindex="0" data-sec="${esc(sec.id)}" title="Show ${esc(sec.name)}" aria-pressed="${sec.id === selSec}">
+      <div class="seccard-name">${esc(sec.name)}</div>
+      <div class="seccard-adv">${adviser ? esc(adviser.name) + (isAdv ? `<span class="you">You</span>` : "") : "No adviser set"}</div>
+    </article>`;
+  }).join("") || `<div class="panel" style="grid-column:1/-1"><div class="empty"><b>No sections yet</b><span>When the admin drops your card on a section's program, that section appears here.</span></div></div>`;
+}
+let toastTimer = null;
+function toast(msg) {
+  document.querySelectorAll(".toast").forEach(x => x.remove());
+  const el = document.createElement("div"); el.className = "toast"; el.textContent = msg; el.setAttribute("role", "status");
+  document.body.appendChild(el);
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.remove(), 3200);
+}
+
+/* ---------- wiring ---------- */
+$("me").onchange = e => { me = e.target.value; try { localStorage.setItem(MY_KEY, me); } catch (x) {} render(); };
+/* an adviser, or a teacher of the section, enrolls a student who joined it */
+$("secDetail").addEventListener("click", e => {
+  const tl = e.target.closest("[data-lessons]");
+  if (tl) {
+    lessonsOpen = !lessonsOpen;
+    $("lessonsBox").hidden = !lessonsOpen;
+    tl.textContent = lessonsOpen ? "Hide" : "Show"; tl.setAttribute("aria-expanded", String(lessonsOpen));
+    try { localStorage.setItem(LESSONS_KEY, lessonsOpen ? "open" : "closed"); } catch (x) {}
+    return;
+  }
+  const tq = e.target.closest("[data-quizzes]");
+  if (tq) {
+    quizzesOpen = !quizzesOpen;
+    $("quizzesBox").hidden = !quizzesOpen;
+    tq.textContent = quizzesOpen ? "Hide" : "Show"; tq.setAttribute("aria-expanded", String(quizzesOpen));
+    try { localStorage.setItem(QUIZZES_KEY, quizzesOpen ? "open" : "closed"); } catch (x) {}
+    return;
+  }
+  if (e.target.closest("[data-upload]")) { $("matFile").click(); return; }
+  const tw = e.target.closest("[data-work]");
+  if (tw) {
+    workOpen = !workOpen;
+    $("workBox").hidden = !workOpen;
+    tw.textContent = workOpen ? "Hide" : "Show"; tw.setAttribute("aria-expanded", String(workOpen));
+    try { localStorage.setItem(WORK_KEY, workOpen ? "open" : "closed"); } catch (x) {}
+    return;
+  }
+  // a quiz is posted by name, with the day it is due and what it is out of
+  if (e.target.closest("[data-postquiz]")) {
+    const sec = SEC[selSec], name = $("qName") ? $("qName").value.trim() : "";
+    if (!mySubject()) return toast("The admin has not given you a learning area yet");
+    if (!name) { if ($("qName")) $("qName").focus(); return toast("Give the quiz a title"); }
+    const due = $("qDue").value ? new Date($("qDue").value + "T00:00").toLocaleDateString(undefined, { month: "short", day: "numeric" }) : "";
+    Orchid.Shelf.add(BOARD, me, mySubject(), { kind: "quiz", name, due, points: Number($("qPts").value) || 0, hidden: false });
+    quizzesOpen = true; try { localStorage.setItem(QUIZZES_KEY, "open"); } catch (x) {}
+    if (sec) openSection(sec);
+    toast(name + " is up for all your sections");
+    return;
+  }
+  // taking something down removes it from every section at once
+  const un = e.target.closest("[data-unpost]");
+  if (un) {
+    const sec = SEC[selSec], it = shelfOf().find(m => m.id === un.dataset.unpost);
+    if (!it) return;
+    if (!confirm(`Take "${it.name}" down? Every section you teach ${mySubject() && SUB[mySubject()] ? SUB[mySubject()].name : "this"} to loses it. Work already handed in stays.`)) return;
+    Orchid.Shelf.remove(BOARD, me, mySubject(), it.id);
+    if (sec) openSection(sec);
+    toast(it.name + " taken down");
+    return;
+  }
+  const tt = e.target.closest("[data-teachers]");
+  if (tt) {
+    teachersOpen = !teachersOpen;
+    $("teachersBox").hidden = !teachersOpen;
+    tt.textContent = teachersOpen ? "Hide" : "Show"; tt.setAttribute("aria-expanded", String(teachersOpen));
+    try { localStorage.setItem(TEACHERS_KEY, teachersOpen ? "open" : "closed"); } catch (x) {}
+    return;
+  }
+  const tg = e.target.closest("[data-roster]");
+  if (tg) {
+    rosterOpen = !rosterOpen;
+    $("rosterBox").hidden = !rosterOpen;
+    tg.textContent = rosterOpen ? "Hide" : "Show"; tg.setAttribute("aria-expanded", String(rosterOpen));
+    try { localStorage.setItem(ROSTER_KEY, rosterOpen ? "open" : "closed"); } catch (x) {}
+    return;
+  }
+  const b = e.target.closest("[data-enroll]");
+  if (!b || !MANAGED) return;
+  const reg = Orchid.load(), s = reg.students.find(x => x.id === b.dataset.enroll);
+  if (!s) return;
+  Object.assign(s, { enrolled: true, enrolledBy: me, enrolledAt: Date.now() });
+  Orchid.save(reg);
+  toast(`${s.name} is enrolled in ${SEC[selSec] ? SEC[selSec].name : "the section"}`);
+  if (SEC[selSec]) openSection(SEC[selSec]);
+});
+/* "uploading" keeps the file's name, size and date in this browser, listed under Lessons for that section */
+$("matFile").addEventListener("change", e => {
+  const sec = SEC[selSec], picked = [...e.target.files];
+  e.target.value = "";
+  if (!sec || !picked.length) return;
+  if (!mySubject()) return toast("The admin has not given you a learning area yet");
+  // the file stays on this device; what goes up is its name, size and the day it was posted
+  for (const f of picked.reverse()) Orchid.Shelf.add(BOARD, me, mySubject(), { kind: "lesson", name: f.name, size: f.size });
+  lessonsOpen = true; try { localStorage.setItem(LESSONS_KEY, "open"); } catch (x) {}
+  openSection(sec);
+  const mine = DATA.sections.filter(x => DATA.schedule.some(z => z.teacher === me && z.section === x.id)).length;
+  const where = mine > 1 ? "all " + mine + " of your sections" : sec.name;
+  toast((picked.length === 1 ? picked[0].name : picked.length + " files") + " posted to " + where);
+});
+if (MANAGED) addEventListener("storage", e => { if (e.key === Orchid.KEY && DATA) render(); });
+
+/* ---------- section popup with sample data ---------- */
+let openedFromUrl = false;
+// a small seeded generator so each section always gets the same sample roster
+function rng(seed) { let x = 0; for (const c of String(seed)) x = (x * 31 + c.charCodeAt(0)) >>> 0; return () => { x = (x * 1664525 + 1013904223) >>> 0; return x / 4294967296; }; }
+const BOY_NAMES = ["John Paul", "Mark Anthony", "Joshua", "Christian", "Jerome", "Kenneth", "Adrian", "Daniel", "Jhon Lloyd", "Angelo", "Rafael", "Justin", "Carlo", "Nathaniel", "Ivan", "Miguel", "Rodel", "Jayson", "Lorenzo", "Francis", "Emmanuel", "Reynaldo", "Bryan", "Vincent", "Gabriel", "Aldrin", "Joseph", "Ryan", "Jomar", "Kim"];
+const GIRL_NAMES = ["Maria Cristina", "Angelica", "Jessa Mae", "Princess", "Kyla", "Andrea", "Nicole", "Shaira", "Mary Grace", "Rhea", "Joanna", "Trisha", "Althea", "Bea", "Ma. Theresa", "Danica", "Kristine", "Ella", "Sophia", "Janine", "Lovely", "Hannah", "Angel", "Charmaine", "Precious", "Jasmine", "Camille", "Ashley", "Mikaela", "Rose Ann"];
+const SURNAMES = ["Santos", "Reyes", "Cruz", "Bautista", "Garcia", "Mendoza", "Torres", "Flores", "Ramos", "Gonzales", "Villanueva", "dela Cruz", "Fernandez", "Castillo", "Aquino", "Navarro", "Salazar", "Domingo", "Pascual", "Mercado", "Aguilar", "Lim", "Tan", "Ocampo", "Rivera", "Manalo", "Cabrera", "Magbanua", "Padilla", "Lagman", "Alcantara", "Cuenca", "Baltazar", "Dizon", "Yu", "Sy", "Ferrer", "Abad", "Bermudez", "Gutierrez"];
+const MOCK = {};
+function mockSection(sec) {
+  if (MOCK[sec.id]) return MOCK[sec.id];
+  const r = rng(sec.id + "|" + sec.name);
+  const total = Number(sec.students) > 0 ? Number(sec.students) : 45;
+  const boys = Math.round(total * (0.42 + r() * 0.16)), girls = total - boys;
+  const pick = list => list[Math.floor(r() * list.length)];
+  const mk = (first) => `${pick(first)} ${String.fromCharCode(65 + Math.floor(r() * 26))}. ${pick(SURNAMES)}`;
+  const uniq = (n, first) => { const out = new Set(); while (out.size < n) out.add(mk(first)); return [...out].sort((a, b) => a.split(" ").pop().localeCompare(b.split(" ").pop())); };
+  const b = uniq(boys, BOY_NAMES), g = uniq(girls, GIRL_NAMES);
+  return MOCK[sec.id] = { total, boys: b, girls: g };
+}
+// the class list: on a school's board, the students enrolled through the registry (and those still waiting); on the demo, the sample roster
+function rosterOf(sec) {
+  if (!MANAGED) return { ...mockSection(sec), pending: [] };
+  const here = Orchid.load().students.filter(s => s.school === MANAGED.school && s.level === MANAGED.level && Orchid.same(s.section, sec.name));
+  const byName = (a, b) => surname(a.name).localeCompare(surname(b.name)) || a.name.localeCompare(b.name);
+  const enrolled = here.filter(s => s.enrolled).sort(byName);
+  return { total: enrolled.length, boys: enrolled.filter(s => s.gender === "Male").map(s => s.name), girls: enrolled.filter(s => s.gender !== "Male").map(s => s.name), pending: here.filter(s => !s.enrolled).sort(byName) };
+}
+let selSec = "";
+/* ---------- my shelf: what I post for my learning area ----------
+   Posted once against me and my subject, so every section I take that subject to sees the same shelf:
+   upload a module in one place and all my sections have it. A quiz is the same record with a due date
+   and a point total. Anything that reads like an answer key is marked hidden and never handed to the
+   student page. What comes back is filed against the same shelf, and each row names its section. */
+const BOARD = STORE;                                  // the board this shelf belongs to
+const mySubject = () => (TCH[me] || {}).subject || "";
+const shelfOf = () => mySubject() ? Orchid.Shelf.all(BOARD, me, mySubject()) : [];
+const handIns = () => mySubject() ? Orchid.Work.all(BOARD, me, mySubject()) : [];
+const fsize = Orchid.fsize;
+// a quiz with nothing attached is tagged as one; everything else by what it is
+const ftype = m => !m ? "file" : m.url ? "link" : m.kind === "quiz" && !/\.[a-z0-9]+$/i.test(m.name || "") ? "quiz" : Orchid.ftype(m.name || m);
+const isKey = Orchid.isKey;
+const typeTag = m => `<span class="ftype ${ftype(m)}">${esc(ftype(m) === "file" ? "FILE" : ftype(m).toUpperCase())}</span>`;
+
+// one posted item: what it is, when it went up, and how many of this section have handed something back
+const matHtml = (m, back) => `<li class="mat" title="${esc(m.name)}">
+  ${typeTag(m)}
+  <span class="mat-b"><span class="mat-n">${esc(m.name)}</span><span class="mat-s">${m.kind === "quiz"
+      ? "Quiz" + (m.points ? " · " + esc(m.points) + " points" : "") + (m.due ? " · due " + esc(m.due) : "")
+      : m.url ? "Link" : esc(fsize(m.size))} · posted ${esc(Orchid.shortDate(m.posted))}${back ? " · " + back + " handed in" : ""}</span></span>
+  ${m.hidden ? `<span class="htag" title="Kept to you. Learners never see this one.">Hidden</span>` : ""}
+  <button type="button" class="btn btn-x no-print" data-unpost="${esc(m.id)}" title="Take ${esc(m.name)} down">&times;</button></li>`;
+
+/* a section's panel carries three blocks: the lessons I post, the quizzes I post, and what this section handed back.
+   Lessons and quizzes come off the same shelf, split by kind, so posting in one place still reaches every section. */
+function lessonsHtml(sec) {
+  const sub = SUB[mySubject()];
+  if (!sub) return `<div><div class="dlg-h">Lessons and quizzes</div>
+    <div class="dlg-sub">Once the admin gives you a learning area, what you post here reaches every section you take it to.</div></div>`;
+  const items = shelfOf(), work = handIns().filter(w => w.section === sec.id);
+  const lessons = items.filter(m => m.kind !== "quiz"), quizzes = items.filter(m => m.kind === "quiz");
+  const mine = DATA.sections.filter(x => DATA.schedule.some(e => e.teacher === me && e.section === x.id));
+  const reach = mine.length > 1 ? ` Seen by all ${mine.length} of your sections.` : "";
+  const back = m => work.filter(w => w.item === m.id).length;
+  return `<div class="shelf">
+  <div>
+    <div class="dlg-h dlg-row"><span>${esc(sub.name)} · lessons · ${lessons.length}</span>
+      <button type="button" class="btn btn-sm no-print" data-lessons aria-expanded="${lessonsOpen}" aria-controls="lessonsBox">${lessonsOpen ? "Hide" : "Show"}</button>
+      <button type="button" class="btn btn-sm no-print" data-upload>Upload</button></div>
+    <div id="lessonsBox"${lessonsOpen ? "" : " hidden"}>
+      <div class="dlg-sub">Posted against your learning area, not this section.${esc(reach)}</div>
+      ${lessons.length ? `<ul class="mats">${lessons.map(m => matHtml(m, back(m))).join("")}</ul>`
+        : `<div class="dlg-sub">Nothing posted yet. Upload a module to reach every section you teach.</div>`}
+    </div>
+  </div>
+  <div>
+    <div class="dlg-h dlg-row"><span>${esc(sub.name)} · quizzes · ${quizzes.length}</span>
+      <button type="button" class="btn btn-sm no-print" data-quizzes aria-expanded="${quizzesOpen}" aria-controls="quizzesBox">${quizzesOpen ? "Hide" : "Show"}</button></div>
+    <div id="quizzesBox"${quizzesOpen ? "" : " hidden"}>
+      <div class="quizform no-print">
+        <input class="inp" id="qName" placeholder="Quiz or activity title" aria-label="Quiz title">
+        <input class="inp" id="qDue" type="date" aria-label="Due date">
+        <input class="inp mono" id="qPts" type="number" min="0" step="1" placeholder="Points" aria-label="Points">
+        <button type="button" class="btn btn-sm btn-primary" data-postquiz>Post quiz</button>
+      </div>
+      ${quizzes.length ? `<ul class="mats">${quizzes.map(m => matHtml(m, back(m))).join("")}</ul>`
+        : `<div class="dlg-sub">No quizzes yet. Post one above and every section you teach sees it.</div>`}
+    </div>
+  </div>
+  <div>
+    <div class="dlg-h dlg-row"><span>Handed in by ${esc(sec.name)} · ${work.length}</span>
+      <button type="button" class="btn btn-sm no-print" data-work aria-expanded="${workOpen}" aria-controls="workBox">${workOpen ? "Hide" : "Show"}</button></div>
+    <div id="workBox"${workOpen ? "" : " hidden"}>
+      ${work.length ? `<ul class="mats">${work.map(w => {
+        const against = items.find(m => m.id === w.item);
+        // learners name the file after the quiz, so "for Seatwork 4" only earns its place when the name does not already say it
+        const named = against && (w.name || "").toLowerCase().startsWith(against.name.toLowerCase());
+        return `<li class="mat" title="${esc(w.name)}${against ? " · for " + esc(against.name) : ""}">
+          ${typeTag(w)}
+          <span class="mat-b"><span class="mat-n">${esc(w.studentName || "A learner")}</span>
+          <span class="mat-s">${esc(w.name)}${w.url ? "" : " · " + esc(fsize(w.size))} · ${against && !named ? "for " + esc(against.name) + " · " : ""}${esc(Orchid.ago(w.ts))}</span></span></li>`;
+      }).join("")}</ul>` : `<div class="dlg-sub">Nothing from ${esc(sec.name)} yet.</div>`}
+    </div>
+  </div>
+  </div>`;
+}
+const ROSTER_KEY = "classProgramBoard.teacher.roster", TEACHERS_KEY = "classProgramBoard.teacher.teachers",
+  LESSONS_KEY = "classProgramBoard.teacher.lessons", QUIZZES_KEY = "classProgramBoard.teacher.quizzes",
+  WORK_KEY = "classProgramBoard.teacher.work";
+let rosterOpen = false, teachersOpen = true, lessonsOpen = true, quizzesOpen = true, workOpen = true;   // the class list starts folded; the rest start open
+try {
+  rosterOpen = localStorage.getItem(ROSTER_KEY) === "open"; teachersOpen = localStorage.getItem(TEACHERS_KEY) !== "closed";
+  lessonsOpen = localStorage.getItem(LESSONS_KEY) !== "closed"; quizzesOpen = localStorage.getItem(QUIZZES_KEY) !== "closed";
+  workOpen = localStorage.getItem(WORK_KEY) !== "closed";
+} catch (e) {}
+function openSection(sec) {
+  selSec = sec.id;
+  document.querySelectorAll(".seccard[data-sec]").forEach(c => c.setAttribute("aria-pressed", String(c.dataset.sec === sec.id)));
+  const t = TCH[me], adviser = TCH[sec.adviser], m = rosterOf(sec);
+  const prog = DATA.schedule.filter(e => e.section === sec.id);
+  const teachers = {};
+  for (const e of prog) { const key = (e.subject || "") + "|" + (e.teacher || ""); const r = teachers[key] = teachers[key] || { sub: SUB[e.subject], tch: TCH[e.teacher], n: 0, min: 0, slots: {} }; r.n++; r.min += e.end - e.start; const k = e.start + "-" + e.end; r.slots[k] = (r.slots[k] || 0) + 1; }
+  // each teacher's usual period in this section: the time slot they hold most often; the list runs in period order
+  for (const r of Object.values(teachers)) { const [k] = Object.entries(r.slots).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]; [r.start, r.end] = k.split("-").map(Number); }
+  const rowsT = Object.values(teachers).sort((a, b) => a.start - b.start || a.end - b.end || (a.tch ? surname(a.tch.name) : "zz").localeCompare(b.tch ? surname(b.tch.name) : "zz"));
+  const rosterHtml = (list, label, offset) => `<li class="head"><i></i>${label} · ${list.length}</li>` + list.map((n, i) => `<li><i>${offset + i + 1}</i><span>${esc(lastFirst(n))}</span></li>`).join("");
+  const canEnroll = !!(MANAGED && t && (sec.adviser === t.id || prog.some(e => e.teacher === t.id)));
+  $("secDlgTitle").textContent = sec.name;
+  $("secDlgSub").innerHTML = [sec.grade ? "Grade " + esc(sec.grade) : "", sec.room ? esc(sec.room) : "", adviser ? "Adviser " + esc(adviser.name) + (t && adviser.id === t.id ? " (you)" : "") : "No adviser set"].filter(Boolean).join(" · ");
+  $("secDlgBody").innerHTML = `
+    ${lessonsHtml(sec)}
+    <div>
+      <div class="dlg-h dlg-row"><span>Teachers · ${rowsT.length}</span>
+        <button type="button" class="btn btn-sm no-print" data-teachers aria-expanded="${teachersOpen}" aria-controls="teachersBox">${teachersOpen ? "Hide" : "Show"}</button></div>
+      <div id="teachersBox"${teachersOpen ? "" : " hidden"}>
+      ${rowsT.length ? `<ul class="tlist">${rowsT.map(x => {
+        const isMe = t && x.tch && x.tch.id === t.id, isAdv = x.tch && adviser && x.tch.id === adviser.id;
+        const hue = Orchid.teacherHue(x.tch, DATA.sections, x.sub);
+        return `<li class="tcard${isMe ? " me" : ""}">
+          <span class="avatar sm${x.sub && x.sub.faculty ? " wh" : ""}" style="--h:${hue}">${esc(x.tch ? initials(x.tch.name) : "?")}</span>
+          <span class="tcard-b">
+            <span class="tcard-n">${esc(x.tch ? x.tch.name : "No teacher yet")}${isMe ? `<span class="you">You</span>` : ""}${isAdv ? `<span class="you adv2">Adviser</span>` : ""}</span>
+            <span class="tcard-s">${esc(x.sub ? x.sub.name : "No subject yet")} · ${esc(fmt(x.start))}–${esc(fmt(x.end))}</span>
+          </span></li>`; }).join("")}</ul>` : `<div class="dlg-sub">Nothing on this section's program yet.</div>`}
+      </div>
+    </div>
+    ${MANAGED && m.pending.length ? `<div>
+      <div class="dlg-h">Waiting to be enrolled · ${m.pending.length}</div>
+      <ul class="enroll">${m.pending.map(s => `<li><span><b>${esc(s.name)}</b><span class="enroll-s">${esc(s.gender || "")} · joined ${esc(ago(s.joinedAt))}</span></span>${canEnroll
+        ? `<button type="button" class="btn btn-sm btn-primary" data-enroll="${esc(s.id)}">Enroll</button>` : ""}</li>`).join("")}</ul>
+      ${canEnroll ? "" : `<div class="dlg-sub">The adviser or a teacher of ${esc(sec.name)} enrolls them.</div>`}
+    </div>` : ""}
+    <div>
+      <div class="dlg-h dlg-row"><span>Learners${MANAGED ? " · " + m.total + " enrolled" : " · " + m.total}</span>
+        <button type="button" class="btn btn-sm no-print" data-roster aria-expanded="${rosterOpen}" aria-controls="rosterBox">${rosterOpen ? "Hide" : "Show"}</button></div>
+      <div id="rosterBox"${rosterOpen ? "" : " hidden"}>
+      ${m.total ? `<div class="roster-cols"><ol class="roster">${rosterHtml(m.boys, "Boys", 0)}</ol><ol class="roster">${rosterHtml(m.girls, "Girls", m.boys.length)}</ol></div>` : `<div class="dlg-sub">No students enrolled in ${esc(sec.name)} yet.</div>`}
+      </div>
+    </div>`;
+  $("secDetail").hidden = false;
+}
+$("rooms").addEventListener("click", e => { const c = e.target.closest(".seccard[data-sec]"); if (c && SEC[c.dataset.sec]) openSection(SEC[c.dataset.sec]); });
+$("rooms").addEventListener("keydown", e => { const c = e.target.closest(".seccard[data-sec]"); if (c && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); if (SEC[c.dataset.sec]) openSection(SEC[c.dataset.sec]); } });
+
+/* start: a published program given as ?src=URL in the address bar, otherwise this browser's board */
+(function start() {
+  const url = PARAMS.get("src") || "";
+  if (url) { src.url = url; src.kind = "url"; render(); readUrl(false); }
+  else readLocal(false);
+})();
+</script>
+</body>
+</html>

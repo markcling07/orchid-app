@@ -1,0 +1,3058 @@
+<meta charset="utf-8">
+<title>Orchid</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#F4F5F3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0D110E" media="(prefers-color-scheme: dark)">
+<script>if ("serviceWorker" in navigator && location.protocol.startsWith("http")) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap">
+<style>
+/* Orchid: the same tokens as teacher.html, so the board and the pages that follow it read as one product */
+:root{
+  --paper:#F4F5F3;
+  --surface:#FFFFFF;
+  --surface-2:#F4F6F3;
+  --surface-3:#ECEFEB;
+  --ink:#131813;
+  --ink-2:#434B45;
+  --ink-3:#6D756F;
+  --ink-4:#9CA39D;
+  --rule:#E3E6E2;
+  --rule-2:#D3D8D2;
+  --accent:#1B7F4E;
+  --accent-hover:#166B41;
+  --accent-ink:#17603D;
+  --accent-soft:#E3F2EA;
+  --warn:#9A6200;
+  --warn-soft:#FCF1D8;
+  --warn-dot:#E4A20E;
+  --crit:#D02F2F;
+  --crit-soft:#FBE6E4;
+  --ok:#1A8048;
+  --ok-soft:#E1F3E8;
+  --chip-s:62%;
+  --chip-l:95%;
+  --chip-border-l:84%;
+  --chip-text-l:28%;
+  --chip-bar-l:50%;
+  --free-line:#F0F2EF;
+  --shade:0 1px 2px rgba(19,24,19,.04);
+  --shade-2:0 1px 2px rgba(19,24,19,.05),0 12px 32px -18px rgba(19,24,19,.22);
+  --sans:Geist,"Segoe UI",system-ui,-apple-system,sans-serif;
+  --mono:"Geist Mono",ui-monospace,Consolas,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --paper:#0D110E;
+    --surface:#141915;
+    --surface-2:#1A201B;
+    --surface-3:#222923;
+    --ink:#E6EBE7;
+    --ink-2:#BCC5BE;
+    --ink-3:#8A948C;
+    --ink-4:#5E685F;
+    --rule:#232A24;
+    --rule-2:#2F3830;
+    --accent:#3FB07A;
+    --accent-hover:#52C18B;
+    --accent-ink:#9EE0BC;
+    --accent-soft:#15301F;
+    --warn:#E8B04A;
+    --warn-soft:#33280F;
+    --warn-dot:#E8B04A;
+    --crit:#F2766F;
+    --crit-soft:#3A1917;
+    --ok:#5CC98D;
+    --ok-soft:#14301F;
+    --chip-s:34%;
+    --chip-l:17%;
+    --chip-border-l:27%;
+    --chip-text-l:80%;
+    --chip-bar-l:58%;
+    --free-line:#1A201B;
+    --shade:0 1px 2px rgba(0,0,0,.35);
+    --shade-2:0 1px 2px rgba(0,0,0,.4),0 14px 36px -18px rgba(0,0,0,.7);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#0D110E;
+  --surface:#141915;
+  --surface-2:#1A201B;
+  --surface-3:#222923;
+  --ink:#E6EBE7;
+  --ink-2:#BCC5BE;
+  --ink-3:#8A948C;
+  --ink-4:#5E685F;
+  --rule:#232A24;
+  --rule-2:#2F3830;
+  --accent:#3FB07A;
+  --accent-hover:#52C18B;
+  --accent-ink:#9EE0BC;
+  --accent-soft:#15301F;
+  --warn:#E8B04A;
+  --warn-soft:#33280F;
+  --warn-dot:#E8B04A;
+  --crit:#F2766F;
+  --crit-soft:#3A1917;
+  --ok:#5CC98D;
+  --ok-soft:#14301F;
+  --chip-s:34%;
+  --chip-l:17%;
+  --chip-border-l:27%;
+  --chip-text-l:80%;
+  --chip-bar-l:58%;
+  --free-line:#1A201B;
+  --shade:0 1px 2px rgba(0,0,0,.35);
+  --shade-2:0 1px 2px rgba(0,0,0,.4),0 14px 36px -18px rgba(0,0,0,.7);
+  color-scheme:dark;
+}
+
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:var(--paper);
+  color:var(--ink);
+  font-family:var(--sans);
+  font-size:14px;
+  line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+}
+h1,h2,h3{font-family:var(--sans);font-weight:500;letter-spacing:-.015em;margin:0;text-wrap:balance}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+
+/* ---------- top bar: the mark, the school, and the admin / teacher switch ---------- */
+.masthead{
+  position:sticky;top:0;z-index:20;
+  background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:blur(8px);
+  border-bottom:1px solid var(--rule);
+}
+.masthead-in{
+  display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center;
+  padding:10px 24px;
+}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;font-size:17px;letter-spacing:-.02em;text-decoration:none;color:var(--ink)}
+.glyph{display:inline-grid;grid-template-columns:repeat(3,5px);gap:1px}
+.glyph i{width:5px;height:5px;border-radius:1px;background:var(--ink)}
+.glyph i.g{background:#F472B6}
+.crest{display:flex;gap:10px;align-items:center;min-width:0;padding-left:16px;border-left:1px solid var(--rule)}
+.seal{
+  width:32px;height:32px;flex:none;border-radius:10px;
+  background:var(--surface-2);border:1px solid var(--rule);color:var(--ink-2);
+  display:grid;place-items:center;
+  font-family:var(--mono);font-weight:600;font-size:11px;
+}
+.school{font-size:13.5px;font-weight:500;line-height:1.3;letter-spacing:-.005em}
+.sub{color:var(--ink-3);font-size:11.5px;line-height:1.35}
+.sub a{color:var(--accent-ink);text-decoration:none;font-weight:500}
+.sub a:hover{text-decoration:underline}
+
+/* role switch: a segmented control, like the grid / list toggle in the references */
+.roles{display:flex;gap:2px;margin-left:auto;background:var(--surface-2);border:1px solid var(--rule);padding:3px;border-radius:11px}
+.role{
+  appearance:none;border:0;background:none;cursor:pointer;
+  font:500 12.5px/1 var(--sans);color:var(--ink-3);
+  padding:8px 14px;border-radius:8px;display:flex;gap:7px;align-items:center;
+}
+.role:hover{color:var(--ink)}
+.role[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:var(--shade-2)}
+.role:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.role .dot{width:6px;height:6px;border-radius:50%;background:var(--ink-4)}
+.role[aria-pressed="true"] .dot{background:var(--accent)}
+
+/* tab strip under the top bar: quiet chips, the current one filled */
+.tabs{display:flex;flex-wrap:wrap;gap:4px;padding:8px 24px;border-top:1px solid var(--rule)}
+.tabs:empty{display:none}
+.tab{
+  appearance:none;border:1px solid transparent;background:none;cursor:pointer;padding:8px 12px;border-radius:9px;
+  font:500 13px/1 var(--sans);color:var(--ink-3);
+}
+.tab:hover{color:var(--ink);background:var(--surface-2)}
+.tab[aria-selected="true"]{color:var(--ink);background:var(--surface);border-color:var(--rule);box-shadow:var(--shade)}
+.tab:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* ---------- controls ---------- */
+.bar{
+  display:flex;flex-wrap:wrap;gap:14px 18px;align-items:flex-end;
+  padding:22px 0 18px;
+}
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.field > label{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);font-weight:500}
+select{
+  appearance:none;font:500 13.5px/1 var(--sans);color:var(--ink);
+  background:var(--surface);border:1px solid var(--rule);border-radius:10px;
+  padding:10px 34px 10px 12px;min-width:210px;cursor:pointer;
+  background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);
+  background-position:calc(100% - 17px) 51%,calc(100% - 12px) 51%;
+  background-size:5px 5px,5px 5px;background-repeat:no-repeat;
+}
+select:hover{border-color:var(--rule-2)}
+select:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+select option{background:var(--surface);color:var(--ink)}
+.spacer{flex:1 1 auto}
+
+/* pills: tinted ground, same-hue text */
+.pill{
+  display:inline-flex;align-items:center;gap:7px;
+  font:500 12px/1 var(--sans);
+  padding:6px 11px;border-radius:999px;border:1px solid transparent;white-space:nowrap;
+}
+.pill-ok{background:var(--ok-soft);color:var(--ok)}
+.pill-crit{background:var(--crit-soft);color:var(--crit)}
+.pill-warn{background:var(--warn-soft);color:var(--warn)}
+
+/* ---------- grid ---------- */
+.board{background:var(--surface);border:1px solid var(--rule);border-radius:18px;overflow:hidden}
+.board-head{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;padding:16px 20px;border-bottom:1px solid var(--rule)}
+.board-title{font-size:16px;font-weight:500;letter-spacing:-.015em}
+.board-note{font-size:12.5px;color:var(--ink-3)}
+.scroll{overflow-x:auto}
+.grid{
+  display:grid;
+  grid-template-columns:88px repeat(5,minmax(132px,1fr));
+  min-width:780px;
+  background:var(--rule);
+  gap:1px;padding:1px;
+}
+.gh{
+  background:var(--surface);padding:10px 10px;
+  font:500 12.5px/1 var(--sans);color:var(--ink-2);
+  position:sticky;top:0;z-index:2;
+}
+.gh.day{text-align:center}
+.gt{
+  background:var(--surface);padding:9px 10px;display:flex;flex-direction:column;gap:1px;justify-content:center;
+}
+.gt-n{font:500 12px/1.2 var(--sans);color:var(--ink-2)}
+.gt-t{font-family:var(--mono);font-size:10.5px;color:var(--ink-4);font-variant-numeric:tabular-nums}
+.band{
+  grid-column:2/-1;background:var(--surface-2);
+  display:flex;align-items:center;justify-content:center;gap:9px;
+  padding:6px 10px;font-size:11.5px;color:var(--ink-3);letter-spacing:.05em;font-weight:500;
+}
+.band .mono{font-size:10.5px}
+
+.cell{
+  background:var(--surface);padding:9px 10px;min-height:66px;
+  display:flex;flex-direction:column;gap:2px;position:relative;
+  border-left:3px solid transparent;text-align:left;
+  font-family:inherit;width:100%;border-top:0;border-right:0;border-bottom:0;cursor:pointer;
+}
+.cell.on{
+  --bg:hsl(var(--h) var(--chip-s) var(--chip-l));
+  background:var(--bg);
+  border-left-color:hsl(var(--h) 50% var(--chip-bar-l));
+}
+.cell.on:hover{--chip-l:91%;--chip-border-l:78%}
+:root[data-theme="dark"] .cell.on:hover{--chip-l:21%}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .cell.on:hover{--chip-l:21%}}
+.cell:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;z-index:1}
+.c-sub{font:600 13px/1.25 var(--sans);color:hsl(var(--h) 46% var(--chip-text-l));letter-spacing:-.005em}
+.c-meta{font-size:11.5px;color:var(--ink-2);line-height:1.3;overflow-wrap:anywhere}
+.c-room{font-family:var(--mono);font-size:10.5px;color:var(--ink-3);margin-top:auto;letter-spacing:-.01em}
+.c-room.special{color:hsl(var(--h) 44% var(--chip-bar-l));font-weight:500}
+.cell.free{
+  cursor:default;
+  background:
+    repeating-linear-gradient(-45deg,transparent 0 7px,var(--free-line) 7px 8px),
+    var(--surface);
+}
+.c-free{font-size:11px;color:var(--ink-3);letter-spacing:.06em;text-transform:uppercase;font-weight:500;align-self:flex-start}
+.grid.focusing .cell.on:not(.hit){opacity:.24}
+.cell.hit{box-shadow:inset 0 0 0 2px hsl(var(--h) 50% var(--chip-bar-l))}
+
+/* ---------- legend: one tinted pill per subject ---------- */
+.legend{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:14px 20px;border-top:1px solid var(--rule);background:var(--surface)}
+/* the label that opens a special program's run of subjects in the legend */
+.lg-band{display:inline-flex;align-items:center;gap:7px;margin-left:8px;padding-left:12px;border-left:1px solid var(--rule-2);
+  font:600 9.5px/1 var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--accent-ink)}
+.lg-band:first-child{margin-left:0;padding-left:0;border-left:0}
+.lg{
+  display:inline-flex;align-items:center;gap:7px;padding:4px 11px 4px 9px;border-radius:999px;
+  background:hsl(var(--h) var(--chip-s) var(--chip-l));
+  box-shadow:inset 0 0 0 1px hsl(var(--h) var(--chip-s) var(--chip-border-l));
+  font-size:12px;font-weight:500;color:hsl(var(--h) 46% var(--chip-text-l));
+}
+.lg i{width:7px;height:7px;border-radius:50%;background:hsl(var(--h) 50% var(--chip-bar-l));display:block}
+.lg em{font-style:normal;color:var(--ink-3);font-family:var(--mono);font-size:10.5px}
+
+/* ---------- table ---------- */
+.panel{margin-top:24px;background:var(--surface);border:1px solid var(--rule);border-radius:18px;overflow:hidden}
+.panel-head{padding:16px 20px;border-bottom:1px solid var(--rule);display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{
+  text-align:left;font:500 11px/1 var(--sans);letter-spacing:.08em;text-transform:uppercase;
+  color:var(--ink-3);padding:11px 14px;border-bottom:1px solid var(--rule);white-space:nowrap;background:var(--surface-2);
+}
+th.num,td.num{text-align:right}
+td.num{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:12.5px}
+td{padding:11px 14px;border-bottom:1px solid var(--rule);vertical-align:middle}
+tbody tr:last-child td{border-bottom:0}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:var(--surface-2)}
+tbody tr:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.t-name{font-weight:500}
+.t-sub{font-size:12px;color:var(--ink-3)}
+.bar-cell{width:180px}
+/* the load meter reads as a segmented bar, like the references' token balance */
+.meter{
+  height:10px;border-radius:3px;overflow:hidden;
+  background:repeating-linear-gradient(to right,var(--surface-3) 0 15px,transparent 15px 18px);
+}
+.meter i{
+  display:block;height:100%;
+  background:repeating-linear-gradient(to right,hsl(var(--h) 50% var(--chip-bar-l)) 0 15px,transparent 15px 18px);
+}
+.adv{display:inline-flex;align-items:center;margin-left:8px;padding:2px 8px;border-radius:999px;background:var(--accent-soft);color:var(--accent-ink);font-size:11px;font-weight:500;vertical-align:1px}
+
+/* ---------- teacher header card ---------- */
+.who{
+  display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;
+  background:var(--surface);border:1px solid var(--rule);border-radius:18px;
+  padding:16px 20px;margin-bottom:20px;
+}
+.who-l{display:flex;gap:14px;align-items:center;min-width:0}
+.avatar{
+  width:46px;height:46px;flex:none;border-radius:50%;display:grid;place-items:center;
+  background:hsl(var(--h) var(--chip-s) var(--chip-l));color:hsl(var(--h) 46% var(--chip-text-l));
+  box-shadow:inset 0 0 0 1px hsl(var(--h) var(--chip-s) var(--chip-border-l));
+  font-family:var(--sans);font-weight:600;font-size:15px;letter-spacing:.01em;
+}
+.who-n{font-size:20px;font-weight:500;letter-spacing:-.02em;line-height:1.25}
+.who-s{font-size:13px;color:var(--ink-3)}
+.who-r{display:flex;flex-direction:column;gap:5px;align-items:flex-end}
+.hint{font-size:11.5px;color:var(--ink-3);max-width:230px;text-align:right;line-height:1.4}
+
+footer{padding:26px 20px 40px;color:var(--ink-3);font-size:12px;text-align:center;line-height:1.6}
+footer b{color:var(--ink-2);font-weight:500}
+footer a{color:var(--ink-2)}
+
+@media (prefers-reduced-motion:no-preference){
+  .cell,.role,.tab,tbody tr{transition:background-color .12s ease,opacity .12s ease,color .12s ease}
+}
+@media (max-width:760px){
+  .masthead-in{padding:10px 14px}
+  .crest{display:none}
+  .tabs{padding:8px 14px;overflow-x:auto;flex-wrap:nowrap}
+  select{min-width:0;width:100%}
+  .field{flex:1 1 190px}
+}
+@media print{
+  body{background:#fff}
+  .masthead{position:static;backdrop-filter:none}
+  .no-print{display:none !important}
+  .board,.panel,.who{box-shadow:none;break-inside:avoid}
+  .grid{min-width:0}
+  .scroll{overflow:visible}
+}
+
+/* hidden always wins, even over display:flex rules */
+[hidden]{display:none !important}
+
+/* ---------- layout: the board uses the whole window ---------- */
+.wrap{max-width:none;padding:0 24px}
+.tgrid{grid-template-columns:70px repeat(var(--days,5),minmax(150px,1fr))}
+@media (max-width:900px){.wrap{padding:0 14px}}
+
+/* ---------- editor ---------- */
+.btn{
+  appearance:none;cursor:pointer;font:500 13px/1 var(--sans);color:var(--ink);
+  background:var(--surface);border:1px solid var(--rule);border-radius:10px;padding:10px 14px;
+  display:inline-flex;align-items:center;gap:7px;white-space:nowrap;
+}
+.btn:hover{background:var(--surface-2);border-color:var(--rule-2)}
+.btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn-primary{background:var(--accent);color:var(--surface);border-color:var(--accent)}
+.btn-primary:hover{background:var(--accent-hover);border-color:var(--accent-hover);color:var(--surface)}
+.btn-danger{color:var(--crit)}
+.btn-danger:hover{background:var(--crit-soft);border-color:transparent;color:var(--crit)}
+.btn-sm{padding:6px 10px;font-size:12px;border-radius:8px}
+.btn-x{padding:5px 7px;font-size:13px;line-height:1;color:var(--ink-3);border-color:transparent;background:none}
+.btn-x:hover{color:var(--crit);background:var(--crit-soft);border-color:transparent}
+.inp{
+  font:400 13px/1.2 var(--sans);color:var(--ink);background:var(--surface);
+  border:1px solid var(--rule-2);border-radius:9px;padding:8px 10px;width:100%;min-width:0;
+}
+.inp:hover{border-color:var(--ink-4)}
+.inp:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.inp.mono{font-family:var(--mono);font-size:12.5px}
+select.inp{min-width:0;padding:8px 28px 8px 10px;background-position:calc(100% - 15px) 51%,calc(100% - 10px) 51%}
+.tab-setup{margin-left:auto}
+.setup{display:grid;gap:22px;margin-top:24px}
+.setup .panel{margin-top:0}
+.setup tbody tr{cursor:default}
+.setup tbody tr:hover{background:none}
+.setup td{padding:6px 8px}
+.setup th{padding:10px 8px}
+.setup td:first-child,.setup th:first-child{padding-left:16px}
+.setup td:last-child,.setup th:last-child{padding-right:12px;width:1%;white-space:nowrap}
+.panel-foot{padding:12px 16px;border-top:1px solid var(--rule);display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--surface-2)}
+.panel-foot .note{font-size:12px;color:var(--ink-3);line-height:1.5}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;padding:18px 20px}
+.swatch{width:14px;height:14px;border-radius:50%;display:inline-block;background:hsl(var(--h) 50% var(--chip-bar-l));flex:none}
+.hue-cell{display:flex;align-items:center;gap:8px}
+.hue-cell .inp{width:76px}
+.toolbar{display:inline-flex;gap:2px;align-items:center}
+.empty{
+  grid-column:1/-1;background:var(--surface);padding:42px 20px;text-align:center;color:var(--ink-3);font-size:13px;
+  display:flex;flex-direction:column;gap:12px;align-items:center;line-height:1.5;
+}
+.empty b{color:var(--ink);font-family:var(--sans);font-size:15px;font-weight:500}
+.field-hint{font-size:11.5px;color:var(--ink-3);line-height:1.4}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.checks{display:flex;flex-wrap:wrap;gap:8px 16px}
+.chk{display:inline-flex;align-items:center;gap:7px;font:400 13px/1.3 var(--sans);color:var(--ink);cursor:pointer}
+.dlg-picks{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chk input{width:15px;height:15px;accent-color:var(--accent);margin:0}
+.chk input:disabled + span{color:var(--ink-3)}
+.tgrid .gh.day.copyable{cursor:context-menu}
+.field-row.three{grid-template-columns:1.2fr 1fr 1fr}
+dialog{
+  border:1px solid var(--rule);border-radius:20px;background:var(--surface);color:var(--ink);
+  padding:0;width:min(480px,calc(100vw - 32px));box-shadow:0 24px 60px -24px rgba(0,0,0,.45);overflow:hidden;
+}
+dialog::backdrop{background:rgba(12,16,13,.42);backdrop-filter:blur(2px)}
+.dlg-head{padding:16px 20px;border-bottom:1px solid var(--rule)}
+.dlg-body{padding:18px 20px;display:grid;gap:14px}
+.dlg-foot{padding:12px 20px;border-top:1px solid var(--rule);display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;align-items:center;background:var(--surface-2)}
+.dlg-foot .spacer{flex:1}
+.hidden{display:none !important}
+
+/* ---------- section cards ---------- */
+.secs{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch;padding:14px 20px;border-bottom:1px solid var(--rule);background:var(--surface)}
+.scard{
+  appearance:none;cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;
+  min-width:170px;padding:11px 14px;border-radius:14px;
+  background:hsl(var(--h,212) var(--chip-s) var(--chip-l));border:1px solid hsl(var(--h,212) var(--chip-s) var(--chip-border-l));
+  color:hsl(var(--h,212) 46% var(--chip-text-l));
+  font:600 15px/1.2 var(--sans);letter-spacing:-.01em;
+}
+.scard .sc-m{font:400 12px/1.25 var(--sans);letter-spacing:0;color:var(--ink-2)}
+.scard .sc-a{font:400 12px/1.25 var(--sans);letter-spacing:0;color:var(--ink-3)}
+.scard:hover{--chip-l:91%}
+:root[data-theme="dark"] .scard:hover{--chip-l:21%}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .scard:hover{--chip-l:21%}}
+.scard:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.scard[aria-pressed="true"]{border-color:hsl(var(--h,212) 50% var(--chip-bar-l));box-shadow:0 0 0 3px hsl(var(--h,212) var(--chip-s) calc(var(--chip-l) - 6%))}
+.scard.add{background:var(--surface);border:1.5px dashed var(--rule-2);color:var(--ink-3);font-weight:500;justify-content:center;min-width:130px;box-shadow:none}
+.scard.add:hover{color:var(--accent-ink);border-color:var(--accent);background:var(--accent-soft)}
+.scard.plain{background:var(--surface);border-color:var(--rule);color:var(--ink)}
+.scard.plain[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-ink);box-shadow:none}
+.tgrid .gh.gday{text-align:center;background:var(--surface);color:var(--ink);font-size:12.5px;border-bottom:1px solid var(--rule);box-shadow:inset -1px 0 0 var(--rule)}
+.tgrid .gh.gday-spacer{background:var(--surface)}
+.tgrid .gh.tint{background:hsl(var(--h) var(--chip-s) var(--chip-l));color:hsl(var(--h) 46% var(--chip-text-l));box-shadow:inset 0 -2px 0 hsl(var(--h) 50% var(--chip-bar-l))}
+.tgrid .gh.two{padding:8px 10px 9px;text-align:left}
+.tgrid .gh.two .gh-n{display:block;font-size:12.5px;font-weight:600}
+.tgrid .gh.two .gh-m{display:block;margin-top:3px;font:400 11px/1.3 var(--sans);letter-spacing:0;text-transform:none;color:var(--ink-2);overflow-wrap:anywhere}
+.secs-hint{flex-basis:100%;font-size:11.5px;color:var(--ink-3);line-height:1.4}
+
+/* ---------- transposed grid: days down, time across ---------- */
+.hgrid{display:flex;flex-direction:column;min-width:0;background:var(--surface)}
+.hgrid .hhead,.hgrid .hrow{display:grid;grid-template-columns:70px 1fr}
+.hgrid .hlabel{
+  padding:9px 10px;border-right:1px solid var(--rule);border-bottom:1px solid var(--rule);
+  font:500 12.5px/1.2 var(--sans);color:var(--ink-2);
+  display:flex;align-items:center;background:var(--surface);
+}
+.hgrid .hhead .hlabel{background:var(--surface)}
+.hgrid .hscale{position:relative;height:30px;border-bottom:1px solid var(--rule);background:var(--surface);overflow:hidden}
+.hgrid .hscale .hr{position:absolute;top:9px;transform:translateX(-50%);font:500 10.5px/1 var(--mono);color:var(--ink-4);white-space:nowrap}
+.hgrid .hscale .hr.first{transform:none;margin-left:4px}
+.hgrid .hscale .hr.last{transform:translateX(-100%);margin-left:-4px}
+.hgrid .lane{
+  position:relative;border-bottom:1px solid var(--rule);overflow:visible;
+  background-image:
+    repeating-linear-gradient(to right,var(--rule) 0 1px,transparent 1px var(--hour-w)),
+    repeating-linear-gradient(to right,var(--free-line) 0 1px,transparent 1px var(--slot-w));
+}
+.hgrid .lane.drop{background-color:var(--accent-soft)}
+.hgrid .blk{left:auto;right:auto;top:2px;bottom:auto;padding:4px 8px;cursor:grab}
+.hgrid .blk .c-sub{font-size:12.5px}
+.hgrid .blk .rz{left:auto;right:0;top:0;bottom:0;width:7px;height:auto;cursor:ew-resize}
+.hgrid .blk .rz::after{left:auto;right:2px;top:50%;bottom:auto;width:2px;height:22px;margin:-11px 0 0 0}
+.hgrid .blk .rzt{left:0;right:auto;top:0;bottom:0;width:7px;height:auto;cursor:ew-resize}
+.hgrid .blk .rzt::after{left:2px;top:50%;width:2px;height:22px;margin:-11px 0 0 0}
+.hgrid .ghost{left:auto;right:auto;top:2px;bottom:2px}
+.hgrid .brk{left:auto;right:auto;top:0;bottom:0;border:0;border-left:1px solid var(--rule-2);border-right:1px solid var(--rule-2);flex-direction:column;gap:2px}
+.hgrid .brk.narrow span{writing-mode:vertical-rl;font-size:9px}
+.hgrid .brk .t{margin:0}
+.hgrid.focusing .blk.hit{z-index:3}
+.tray.sections .chip .ch-t{font-style:normal}
+
+/* ---------- subject tray: the cards you drag onto the calendar ---------- */
+.tray{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:14px 20px;border-bottom:1px solid var(--rule);background:var(--surface-2)}
+.tray-label{font:500 11px/1 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);margin-right:4px}
+.chip{
+  appearance:none;display:inline-flex;align-items:center;gap:10px;padding:10px 16px;border-radius:12px;cursor:grab;user-select:none;
+  min-width:160px;min-height:54px;
+  background:hsl(var(--h) var(--chip-s) var(--chip-l));border:1px solid hsl(var(--h) var(--chip-s) var(--chip-border-l));
+  font:600 14.5px/1.2 var(--sans);letter-spacing:-.01em;color:hsl(var(--h) 46% var(--chip-text-l));
+  box-shadow:var(--shade);
+}
+.chip i{display:none}
+.chip .ch{display:flex;flex-direction:column;align-items:flex-start;gap:2px;line-height:1.2}
+.chip .ch-t{font:400 12.5px/1.2 var(--sans);letter-spacing:0;color:var(--ink-2)}
+.chip .ch-t.none{color:var(--ink-3);font-style:italic;font-weight:400}
+.chip:hover{--chip-l:91%}
+:root[data-theme="dark"] .chip:hover{--chip-l:21%}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .chip:hover{--chip-l:21%}}
+.chip:active{cursor:grabbing}
+.chip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.chip[aria-pressed="true"]{box-shadow:0 0 0 2px var(--surface),0 0 0 4px hsl(var(--h) 50% var(--chip-bar-l))}
+.chip.dragging{opacity:.45}
+/* each program's cards in their own block, side by side and labelled */
+.tray-scroll{flex-basis:100%;overflow-x:auto;border-radius:12px;display:flex;gap:16px;align-items:flex-start;padding-bottom:2px}
+.tray-group{display:flex;flex-direction:column;gap:5px;flex:1 1 auto;min-width:calc(var(--n,1) * 130px)}
+.tray-gl{font:600 9.5px/1 var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-4);padding-left:3px}
+.tray-group.sp .tray-gl{color:var(--accent-ink)}
+.tray-group.sp .tray-grid{border-color:var(--accent-line)}
+.tray-grid{display:grid;grid-template-columns:repeat(var(--n,1),minmax(0,1fr));gap:0;border:1px solid var(--rule);border-radius:12px;overflow:hidden;background:var(--surface)}
+.tray-col{display:flex;flex-direction:column;gap:0;min-width:0}
+.tray-col .chip{width:100%;min-width:0;box-sizing:border-box;border-radius:0;margin:0 0 -1px -1px;box-shadow:none}
+.tray-col .chip[aria-pressed="true"]{position:relative;z-index:1}
+.tray-col .ch{min-width:0}
+.tray-col .ch-s,.tray-col .ch-t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.tray-col .rl{
+  display:flex;align-items:center;gap:6px;
+  padding:8px 10px;border-bottom:1px solid var(--rule);background:var(--surface);
+  font:600 11px/1.2 var(--sans);letter-spacing:.08em;text-transform:uppercase;
+  color:hsl(var(--h) 46% var(--chip-text-l));
+}
+.tray-col .rl::before{content:"";width:7px;height:7px;border-radius:50%;flex:none;background:hsl(var(--h) 50% var(--chip-bar-l))}
+.tray-col.sp .rl{background:var(--surface-2)}
+.tray-add{display:flex;gap:6px;margin-left:auto;align-items:center}
+.tray-add .inp{width:160px;padding:9px 10px}
+.tray-hint{flex-basis:100%;font-size:11.5px;color:var(--ink-3);line-height:1.4}
+.tray-hint b{color:var(--ink-2);font-weight:500}
+/* gesture strip: each gesture a small key cap and a label */
+.gestures{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding-top:2px}
+.gestures .g{display:inline-flex;align-items:center;gap:6px;font:400 12px/1 var(--sans);color:var(--ink-3);white-space:nowrap}
+.gestures .g i{
+  width:22px;height:22px;border-radius:7px;display:inline-grid;place-items:center;flex:none;
+  background:var(--surface);border:1px solid var(--rule);color:var(--accent);font-style:normal;font-size:12px;line-height:1;box-shadow:var(--shade);
+}
+.gestures .g b{font-weight:500;color:var(--ink)}
+.tray-tools{display:flex;gap:8px;align-items:center;margin-right:auto}
+.tray-count{font:400 12.5px/1 var(--sans);color:var(--ink-3)}
+/* teacher view: own classes vs the rest of the section */
+.blk.other{opacity:.42;filter:saturate(.55)}
+.blk.mine{box-shadow:0 0 0 2px hsl(var(--h) 50% var(--chip-bar-l))}
+.tgrid.focusing .blk.other.hit{opacity:1;filter:none}
+/* overlapping classes */
+.blk.clash{
+  box-shadow:inset 0 0 0 2px var(--crit);
+  background-image:repeating-linear-gradient(-45deg,transparent 0 6px,hsl(0 60% 50% / .14) 6px 9px);
+}
+/* undo toast */
+.toast{pointer-events:auto;display:flex;align-items:center;gap:10px}
+.toast .tbtn{
+  appearance:none;cursor:pointer;border:0;border-radius:8px;padding:6px 11px;
+  background:var(--paper);color:var(--ink);font:600 12px/1 var(--sans);
+}
+.toast .tbtn:hover{background:var(--surface-2)}
+
+/* ---------- timeline grid ---------- */
+.tgrid{
+  display:grid;grid-template-columns:70px repeat(var(--days,5),minmax(132px,1fr));
+  min-width:780px;background:var(--surface);
+}
+.tgrid .gh{border-bottom:1px solid var(--rule);border-right:1px solid var(--rule)}
+.tgrid .gh:nth-child(6){border-right:0}
+.time-col{position:relative;border-right:1px solid var(--rule)}
+.time-col .hr{
+  position:absolute;right:9px;transform:translateY(-50%);
+  font:400 10.5px/1 var(--mono);color:var(--ink-4);font-variant-numeric:tabular-nums;white-space:nowrap;
+}
+.time-col .hr.first{transform:none;margin-top:4px}
+.time-col .hr.last{transform:translateY(-100%);margin-top:-3px}
+.day-col{
+  position:relative;border-right:1px solid var(--rule);
+  background-image:
+    repeating-linear-gradient(to bottom,var(--rule) 0 1px,transparent 1px var(--hour-h)),
+    repeating-linear-gradient(to bottom,var(--free-line) 0 1px,transparent 1px var(--slot-h));
+}
+.day-col:last-child{border-right:0}
+.day-col.editable{cursor:default}
+.day-col.drop{background-color:var(--accent-soft)}
+/* a class: tinted fill, hairline in the same hue, a dot before the subject; no side rail */
+.blk{
+  position:absolute;left:2px;right:2px;padding:4px 8px;border-radius:8px;overflow:hidden;text-align:left;
+  border:0;
+  background:hsl(var(--h) var(--chip-s) var(--chip-l));
+  font-family:inherit;display:flex;flex-direction:column;gap:0;
+  box-shadow:inset 0 0 0 1px hsl(var(--h) var(--chip-s) var(--chip-border-l));z-index:1;cursor:pointer;
+}
+.blk.editable{cursor:grab}
+.blk.editable:active{cursor:grabbing}
+.blk:hover{--chip-l:91%;z-index:2}
+:root[data-theme="dark"] .blk:hover{--chip-l:21%}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .blk:hover{--chip-l:21%}}
+.blk:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;z-index:3}
+.blk .c-sub{font-size:12.5px;line-height:1.2;display:flex;align-items:center;gap:5px}
+.blk .c-sub::before{content:"";width:6px;height:6px;border-radius:50%;flex:none;background:hsl(var(--h) 50% var(--chip-bar-l))}
+.blk .c-meta{font-size:11px;line-height:1.25}
+.blk .c-time{font-family:var(--mono);font-size:10px;color:var(--ink-3);line-height:1.3;margin-top:auto;font-variant-numeric:tabular-nums;white-space:nowrap}
+.blk .c-time .room{font-family:var(--sans);color:var(--ink-2);font-weight:500}
+.blk .c-time .room.special{color:hsl(var(--h) 44% var(--chip-bar-l));font-weight:500}
+.blk.short .c-meta,.blk.short .c-time{display:none}
+.blk.dragging{opacity:.4}
+.blk .rz{position:absolute;left:0;right:0;bottom:0;height:7px;cursor:ns-resize}
+.blk .rz::after{content:"";position:absolute;left:50%;bottom:2px;width:22px;height:2px;margin-left:-11px;border-radius:2px;background:hsl(var(--h) 45% var(--chip-bar-l));opacity:0}
+.blk.editable:hover .rz::after{opacity:.7}
+.blk .rzt{position:absolute;left:0;right:0;top:0;height:7px;cursor:ns-resize}
+.blk .rzt::after{content:"";position:absolute;left:50%;top:2px;width:22px;height:2px;margin-left:-11px;border-radius:2px;background:hsl(var(--h) 45% var(--chip-bar-l));opacity:0}
+.blk.editable:hover .rzt::after{opacity:.7}
+.ghost{position:absolute;left:2px;right:2px;border:2px dashed var(--accent);border-radius:8px;background:var(--accent-soft);opacity:.85;pointer-events:none;z-index:4}
+.ghost.bad{border-color:var(--crit);background:var(--crit-soft)}
+.brk{
+  position:absolute;left:0;right:0;z-index:0;pointer-events:none;display:flex;align-items:center;justify-content:center;
+  background:repeating-linear-gradient(-45deg,transparent 0 6px,var(--rule) 6px 7px),var(--surface-2);
+  border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);
+  font:500 10px/1 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);white-space:nowrap;overflow:hidden;
+}
+.brk .t{font:400 9.5px/1 var(--mono);letter-spacing:0;text-transform:none;margin-left:6px}
+/* breaks on the admin's calendar: drag to move, pull an edge to change how long, right-click to edit */
+.brk.editable{pointer-events:auto;cursor:grab;z-index:1;touch-action:none;user-select:none;-webkit-user-select:none}
+.brk.editable:hover,.brk.moving{background:repeating-linear-gradient(-45deg,transparent 0 6px,var(--rule) 6px 7px),var(--accent-soft);color:var(--accent-ink);border-color:color-mix(in srgb,var(--accent) 45%,transparent)}
+.brk.moving{cursor:grabbing;z-index:5}
+.brk.moving.bad{background:repeating-linear-gradient(-45deg,transparent 0 6px,var(--rule) 6px 7px),var(--crit-soft);color:var(--crit);border-color:var(--crit)}
+.brk .rz,.brk .rzt{position:absolute;left:0;right:0;height:4px;cursor:ns-resize}
+.brk .rz{bottom:0}
+.brk .rzt{top:0}
+.brk .rz::after,.brk .rzt::after{content:"";position:absolute;left:50%;width:22px;height:2px;margin-left:-11px;border-radius:2px;background:var(--accent);opacity:0}
+.brk .rz::after{bottom:0}
+.brk .rzt::after{top:0}
+.brk.editable:hover .rz::after,.brk.editable:hover .rzt::after{opacity:.7}
+.blk.pushed{transition:top .12s ease,height .12s ease;box-shadow:0 0 0 2px var(--accent-soft),0 4px 12px -4px rgba(19,24,19,.3)}
+.toast{
+  position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:60;pointer-events:none;
+  padding:10px 16px;border-radius:12px;background:var(--ink);color:var(--paper);
+  font:500 13px/1.3 var(--sans);box-shadow:0 10px 28px -8px rgba(10,14,12,.5);max-width:calc(100vw - 40px);text-align:center;
+}
+.blk{user-select:none;-webkit-user-select:none}
+.carry{
+  position:fixed;z-index:50;pointer-events:none;transform:translate(-50%,-50%);box-sizing:border-box;
+  padding:4px 8px;border-radius:8px;overflow:hidden;opacity:.94;
+  background:hsl(var(--h) var(--chip-s) var(--chip-l));
+  box-shadow:inset 0 0 0 1px hsl(var(--h) var(--chip-s) var(--chip-border-l)),0 14px 34px -10px rgba(10,14,12,.5);display:flex;flex-direction:column;gap:0;
+  font:600 12.5px/1.2 var(--sans);color:hsl(var(--h) 46% var(--chip-text-l));
+}
+.carry .c-meta{font-size:11px;line-height:1.25;font-weight:400;color:var(--ink-2)}
+.carry .c-time{font:400 10px/1.3 var(--mono);color:var(--ink-3);margin-top:auto;white-space:nowrap}
+.carry.short .c-meta,.carry.short .c-time{display:none}
+/* Faculty (meetings, department work): bright white in either theme */
+.wh{--chip-s:0% !important;--chip-l:100% !important;--chip-border-l:80% !important;--chip-text-l:22% !important;--chip-bar-l:70% !important;--ink-2:#4B5563;--ink-3:#6B7280}
+.blk.wh,.carry.wh,.avatar.wh{outline:1px solid #C7CDD4;outline-offset:-1px}
+.chip.wh:hover,.blk.wh:hover{filter:brightness(.96)}
+.tray-col .rl.wh{background:#fff;color:#1F2937;border-bottom-color:#C7CDD4}
+.board.carrying .day-col.editable,.board.carrying .blk{cursor:copy}
+.trash-hint{
+  position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:60;pointer-events:none;
+  padding:10px 16px;border-radius:12px;background:var(--crit);color:#fff;
+  font:500 13px/1 var(--sans);box-shadow:0 10px 28px -8px rgba(10,14,12,.5);
+}
+body.dragout .board{outline:2px dashed var(--crit);outline-offset:-2px}
+.blk.hit{--chip-l:88%;box-shadow:0 0 0 2px hsl(var(--h) 50% var(--chip-bar-l)),0 8px 20px -6px hsl(var(--h) 50% 40% / .45);z-index:2}
+:root[data-theme="dark"] .blk.hit{--chip-l:24%}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .blk.hit{--chip-l:24%}}
+@media (prefers-reduced-motion:no-preference){.blk{transition:opacity .15s ease,filter .15s ease,box-shadow .15s ease}}
+.board.editing .legend{display:none}
+@media print{
+  .board.editing .legend{display:flex}
+  .blk{box-shadow:none}
+}
+</style>
+
+<header class="masthead">
+  <div class="masthead-in">
+    <a class="brand no-print" href="Orchid-join.html" aria-label="Orchid home">
+      <span class="glyph" aria-hidden="true"><i></i><i></i><i class="g"></i><i></i><i class="g"></i><i></i><i class="g"></i><i></i><i></i></span>
+      <span>Orchid</span>
+    </a>
+    <div class="crest">
+      <div class="seal" aria-hidden="true" id="seal">?</div>
+      <div>
+        <div class="school" id="schoolName"></div>
+        <div class="sub" id="schoolSub"></div>
+      </div>
+    </div>
+    <div class="roles no-print" role="group" aria-label="Choose view">
+      <button class="role" id="roleAdmin" aria-pressed="true"><span class="dot"></span>Admin</button>
+      <button class="role" id="roleTeacher" aria-pressed="false"><span class="dot"></span>Teacher</button>
+    </div>
+  </div>
+  <div class="tabs no-print" id="tabs" role="tablist" aria-label="Admin view"></div>
+</header>
+
+<main class="wrap">
+  <div class="bar no-print" id="bar"></div>
+  <div id="who"></div>
+
+  <section class="board" id="board">
+    <div class="board-head">
+      <div class="board-title" id="boardTitle"></div>
+      <div class="board-note" id="boardNote"></div>
+    </div>
+    <div class="secs no-print" id="secs" hidden></div>
+    <div class="tray no-print" id="tray" hidden></div>
+    <div class="scroll"><div class="tgrid" id="grid"></div></div>
+    <div class="legend" id="legend"></div>
+  </section>
+
+  <div id="extra"></div>
+</main>
+
+<footer>
+  <b id="footSchool"></b> &middot; Changes are saved automatically in this browser. Export a JSON copy from Setup to keep a file. Teachers and students open their own pages (<a href="Orchid-teacher.html">teacher</a>, <a href="Orchid-student.html">student</a>), which follow this board.
+</footer>
+
+<div class="toast" id="toast" hidden></div>
+<div class="trash-hint" id="trashHint" hidden>&#128465; Release to delete this class</div>
+<dialog id="dlg" aria-labelledby="dlgTitle"></dialog>
+<input type="file" id="importFile" accept=".json,application/json" class="hidden">
+
+<script src="orchid.js?v=2"></script>
+<script>
+/* ---------- constants & helpers ---------- */
+// ?school=…&level=… opens that school's year-level board, built from the onboarding registry (orchid.js); without them, the demo
+const BOARD_PARAMS = new URLSearchParams(location.search);
+/* signed in on this browser, with no board named in the address bar: go to the board this person
+   belongs to, on the page their role belongs on. Nobody signed in still gets the demo board. */
+if (window.Orchid && window.top === window.self) {   // a preview embedded in a page is left where it is
+  const s = Orchid.session();
+  if (s && s.school && s.level && !Orchid.params()) location.replace(Orchid.link(Orchid.HOME[s.role] || "Orchid-admin.html", {}));
+}
+const MANAGED = window.Orchid && BOARD_PARAMS.get("school") && Number(BOARD_PARAMS.get("level"))
+  ? { school: BOARD_PARAMS.get("school"), level: Number(BOARD_PARAMS.get("level")) } : null;
+const STORE = MANAGED ? Orchid.boardKey(MANAGED.school, MANAGED.level) : "classProgramBoard.v1";
+const HUES = [212, 352, 264, 172, 26, 96, 320, 44, 190, 300, 60, 140, 238, 8, 120];
+const SLOT = 15;          // minutes per grid line
+const SLOT_H = 16;        // pixels per slot
+const DEFAULT_LEN = 60;   // minutes for a newly placed class
+// TRANSPOSED: days as rows, time across, section cards on the tray (the "blank" board); false = classic grid
+const TRANSPOSED = false;
+const SLOT_W = 22;        // pixels per 15 minutes across (transposed)
+const ROW_H = 50;         // pixels per stacked block in a day row (transposed)
+const pxSlot = () => TRANSPOSED ? SLOT_W : SLOT_H;
+const axisOf = ev => TRANSPOSED ? ev.clientX : ev.clientY;
+// position a block or ghost along the time axis, whichever way the grid runs
+function setSpan(el, start, end) {
+  const dayStart = DATA.day.start, dayEnd = DATA.day.end;
+  const a = (Math.max(start, dayStart) - dayStart) / SLOT * pxSlot(), len = (Math.min(end, dayEnd) - Math.max(start, dayStart)) / SLOT * pxSlot() - 2;
+  if (TRANSPOSED) { el.style.left = a + "px"; el.style.width = len + "px"; }
+  else { el.style.top = a + "px"; el.style.height = len + "px"; }
+}
+const NO_SUB = e => ({ id: "", name: "No subject yet", short: "No subject", hue: (SEC[e.section] || {}).hue || 212 });
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const hhmm = m => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
+const fromHHMM = v => { const [h, m] = String(v || "").split(":").map(Number); return isNaN(h) ? null : h * 60 + (m || 0); };
+const fmt = m => (Math.floor(m / 60) % 12 || 12) + ":" + String(m % 60).padStart(2, "0");
+const hourLabel = h => (h % 12 || 12) + (h < 12 ? " AM" : " PM");
+const hrs = m => { const h = Math.floor(m / 60), r = m % 60; return r ? `${h}h ${r}m` : `${h}h`; };
+// legacy "7:45" / "1:00" strings from the period-based files: hours before 6 are afternoon
+function toMin(t) {
+  const m = String(t || "").trim().match(/^(\d{1,2}):(\d{2})\s*([ap]\.?m\.?)?$/i);
+  if (!m) return null;
+  let h = +m[1]; const mm = +m[2];
+  if (m[3]) { const pm = m[3][0].toLowerCase() === "p"; if (h === 12) h = pm ? 12 : 0; else if (pm) h += 12; }
+  else if (h < 6) h += 12;
+  return h * 60 + mm;
+}
+
+/* ---------- storage ---------- */
+const DEFAULT_SECTIONS = ["Atis", "Mango", "Apple", "Tisa", "Kasoy", "Durian", "Guava", "Santol"];
+/* which sections are in a special program, by name. None of the starter sections is, so every one takes
+   the learning areas alone; the special-program subjects stay on the board, ready to be given a section
+   here or under Setup. e.g. { Mango: "SPRT", Apple: "CULI" } */
+const SECTION_PROGRAM = {};
+/* the section lists this one has had before. A board still carrying exactly one of them, untouched, is
+   brought up to the current one; a board that has been worked on is left alone. */
+const PREV_SECTION_SETS = [
+  ["Atis", "Mango", "Apple", "Tisa", "Kasoy"],
+  ["Atis", "Mango", "Apple", "Tisa", "Kasoy", "Durian", "Guava", "Santol", "Lanzones", "Rambutan", "Langka", "Duhat"],
+  ["Atis", "Mango", "Apple", "Tisa", "Kasoy", "Durian", "Guava", "Santol", "Lanzones", "Rambutan", "Langka", "Duhat",
+    "Chico", "Marang", "Caimito"],
+];
+const OLD_DEFAULT_SECTIONS = ["Mango", "Banana", "Guava", "Papaya", "Pineapple", "Lanzones"];
+const SEC_HUES = [38, 330, 200, 95, 275, 10, 160, 55, 230, 300, 130, 350, 75, 180, 252];
+/* ---------- the starter roster ----------
+   Seven learning areas every section takes, then the special program: the one a section is enrolled
+   in. A subject in the special program carries its group, which is what the tray labels and what the
+   Program column under Setup edits; everything else treats it like any other subject. */
+const SPECIAL = "Special Program";
+const DEFAULT_SUBJECTS = [
+  { id: "MATH", name: "Mathematics", short: "Math", periods: "", hue: 264 },
+  { id: "SCI", name: "Science", short: "Science", periods: "", hue: 172 },
+  { id: "ENG", name: "English", short: "English", periods: "", hue: 212 },
+  { id: "FIL", name: "Filipino", short: "Filipino", periods: "", hue: 352 },
+  { id: "HIST", name: "History", short: "History", periods: "", hue: 26 },
+  { id: "PE", name: "Physical Education", short: "PE", periods: "", hue: 96 },
+  { id: "TLE", name: "TLE", short: "TLE", periods: "", hue: 70 },
+  { id: "ICT", name: "ICT", short: "ICT", periods: "", hue: 190, group: SPECIAL },
+  { id: "CULI", name: "Culinary", short: "Culinary", periods: "", hue: 44, group: SPECIAL },
+  { id: "SPRT", name: "Sports", short: "Sports", periods: "", hue: 140, group: SPECIAL },
+  { id: "AMTH", name: "Advanced Math", short: "Adv Math", periods: "", hue: 300, group: SPECIAL },
+  { id: "LIT", name: "Literature", short: "Literature", periods: "", hue: 238, group: SPECIAL },
+];
+// not a class: time a teacher spends in meetings or department work; shown white, never seeded into the timetable
+const FACULTY = { id: "FAC", name: "Faculty", short: "Faculty", periods: "", hue: 215, faculty: true };
+const isFaculty = s => !!(s && s.faculty);
+const wh = s => isFaculty(s) ? " wh" : "";
+// three teachers to each learning area, two to each special-program subject
+const DEFAULT_TEACHERS = [
+  ["MATH", "Arnel Dizon", "Jocelyn Ramos", "Ma. Theresa Bautista"],
+  ["SCI", "Emilia Santos", "Ferdinand Cruz", "Liza Mendoza"],
+  ["ENG", "Grace Ann delos Reyes", "Michael Tan", "Karen Pascual"],
+  ["FIL", "Ma. Cristina Villanueva", "Rodel Bautista", "Aileen Magbanua"],
+  ["HIST", "Leonardo Aguilar", "Rowena Castillo", "Benjamin Ocampo"],
+  ["PE", "Rosalie Fernandez", "Joel Mercado", "Rafael Domingo"],
+  ["TLE", "Cristina Abad", "Noel Bermudez", "Paulo Gutierrez"],
+  ["ICT", "Patricia Yu", "Mark Anthony Sy"],
+  ["CULI", "Marites Gonzales", "Lorna Ferrer"],
+  ["SPRT", "Danilo Reyes", "Edwin Manalo"],
+  ["AMTH", "Ricardo Salazar", "Corazon Fajardo"],
+  ["LIT", "Teresita Lim", "Angelica Torres"],
+].flatMap(([subject, ...names]) => names.map(name => ({ subject, name }))).map((t, i) => ({ id: "T" + (i + 1), ...t }));
+const seedTeachers = () => DEFAULT_TEACHERS.map(t => ({ ...t }));
+/* the rosters this one replaced, newest last. A saved board still carrying exactly one of these,
+   untouched, is brought up to the roster above; a board somebody has edited at all is left alone.
+   Each entry is [subject id, name, ...that subject's teachers] as it was seeded. */
+const roster = rows => ({
+  subjects: rows.map(([id, name]) => ({ id, name })),
+  teachers: rows.flatMap(([id, , ...names]) => names.map(name => ({ subject: id, name })))
+    .map((t, i) => ({ id: "T" + (i + 1), ...t })),
+});
+const PREV_ROSTERS = [
+  // nine learning areas, four teachers each
+  roster([
+    ["MATH", "Mathematics", "Arnel Dizon", "Jocelyn Ramos", "Ma. Theresa Bautista", "Ricardo Salazar"],
+    ["SCI", "Science", "Emilia Santos", "Ferdinand Cruz", "Liza Mendoza", "Rommel Villanueva"],
+    ["ENG", "English", "Grace Ann delos Reyes", "Michael Tan", "Karen Pascual", "Joseph Aquino"],
+    ["FIL", "Filipino", "Ma. Cristina Villanueva", "Rodel Bautista", "Aileen Magbanua", "Nestor dela Peña"],
+    ["HIST", "History", "Leonardo Aguilar", "Rowena Castillo", "Benjamin Ocampo", "Marites Navarro"],
+    ["VAL", "Values", "Teresita Lim", "Danilo Reyes", "Corazon Fajardo", "Paulo Gutierrez"],
+    ["MAPEH", "MAPEH", "Rosalie Fernandez", "Joel Mercado", "Cristina Abad", "Rafael Domingo"],
+    ["TLE", "TLE", "Marites Gonzales", "Danilo Ocampo", "Lorna Ferrer", "Edwin Manalo"],
+    ["COMP", "Computer", "Patricia Yu", "Mark Anthony Sy", "Angelica Torres", "Noel Bermudez"],
+  ]),
+  // six learning areas and the special program, before TLE joined the learning areas
+  roster([
+    ["MATH", "Mathematics", "Arnel Dizon", "Jocelyn Ramos", "Ma. Theresa Bautista"],
+    ["SCI", "Science", "Emilia Santos", "Ferdinand Cruz", "Liza Mendoza"],
+    ["ENG", "English", "Grace Ann delos Reyes", "Michael Tan", "Karen Pascual"],
+    ["FIL", "Filipino", "Ma. Cristina Villanueva", "Rodel Bautista", "Aileen Magbanua"],
+    ["HIST", "History", "Leonardo Aguilar", "Rowena Castillo", "Benjamin Ocampo"],
+    ["PE", "Physical Education", "Rosalie Fernandez", "Joel Mercado", "Rafael Domingo"],
+    ["ICT", "ICT", "Patricia Yu", "Mark Anthony Sy"],
+    ["CULI", "Culinary", "Marites Gonzales", "Lorna Ferrer"],
+    ["SPRT", "Sports", "Danilo Reyes", "Edwin Manalo"],
+    ["AMTH", "Advanced Math", "Ricardo Salazar", "Corazon Fajardo"],
+    ["LIT", "Literature", "Teresita Lim", "Angelica Torres"],
+  ]),
+];
+/* who advises the starter sections: one teacher from each subject in turn, then the next one from each,
+   so the list never comes back round to a teacher who is already advising a section */
+const ADVISER_POOL = (() => {
+  const bySubject = DEFAULT_SUBJECTS.map(s => DEFAULT_TEACHERS.filter(t => t.subject === s.id));
+  const out = [];
+  for (let round = 0; ; round++) {
+    const taking = bySubject.filter(list => list[round]);
+    if (!taking.length) return out;
+    for (const list of taking) out.push(list[round].id);
+  }
+})();
+const starterAdviser = i => ADVISER_POOL[i] || "";
+const starterAdviserOf = i => DEFAULT_TEACHERS.find(t => t.id === starterAdviser(i));
+const SPECIAL_IDS = DEFAULT_SUBJECTS.filter(s => s.group).map(s => s.id);
+const seedSections = () => DEFAULT_SECTIONS.map((name, i) => ({ id: "S" + (i + 1), grade: "", name, room: "Rm " + (101 + i),
+  adviser: starterAdviser(i), program: SECTION_PROGRAM[name] || "", hue: SEC_HUES[i % SEC_HUES.length], students: 45 }));
+const DEFAULT_BREAKS = [
+  { id: "B1", label: "Recess", start: 8 * 60, end: 8 * 60 + 15 },
+  { id: "B2", label: "Lunch", start: 11 * 60 + 15, end: 12 * 60 + 15 },
+  { id: "B3", label: "Break", start: 14 * 60 + 15, end: 14 * 60 + 30 },
+];
+// nine one-hour periods, one per subject: 6:00-8:00, recess, 8:15-11:15, lunch, 12:15-2:15, break, 2:30-4:30
+const SEED_SLOTS = [[360, 420], [420, 480], [495, 555], [555, 615], [615, 675], [735, 795], [795, 855], [870, 930], [930, 990]];
+// earlier starter days, recognised so an untouched saved board can be brought up to date
+const PREV_LAYOUTS = [
+  { breaks: [["Recess", 570, 585], ["Lunch", 705, 765], ["Break", 885, 900]], slots: [[450, 510], [510, 570], [585, 645], [645, 705], [765, 825], [825, 885], [900, 960], [960, 1020]] },
+  { breaks: [["Recess", 585, 600], ["Lunch", 720, 780], ["Break", 900, 915]], slots: [[465, 525], [525, 585], [600, 660], [660, 720], [780, 840], [840, 900], [915, 975], [975, 1035]] },
+  { breaks: [["Recess", 525, 540], ["Lunch", 720, 780], ["Break", 900, 915]], slots: [[405, 465], [465, 525], [540, 600], [600, 660], [660, 720], [780, 840], [840, 900], [915, 975], [975, 1035]] },
+  { breaks: [["Recess", 585, 600], ["Lunch", 720, 780], ["Break", 900, 915]], slots: [[465, 525], [525, 585], [600, 660], [660, 720], [780, 840], [840, 900], [915, 975], [975, 1035], [1035, 1095]] },
+];
+// fills every section and day: subjects rotate so a section never repeats a subject in a day and no
+// subject runs in two sections at the same time; each teacher covers the sections that share their index
+const WEEKEND = ["Sat", "Sun"];
+const schoolDays = d => d.days.filter(x => !WEEKEND.includes(x));
+/* a section's week: the learning areas every section takes, plus the one special-program subject that
+   section is in. A section in no program just takes the learning areas. Subjects rotate so a section
+   never repeats one in a day and no subject runs in two sections at the same time; each teacher covers
+   the sections that share their index. */
+function seedSchedule(d) {
+  const areas = d.subjects.filter(x => !isFaculty(x) && !x.group).map(x => x.id);
+  const all = d.subjects.filter(x => !isFaculty(x)).map(x => x.id);
+  if (!all.length) return [];
+  const out = [], busy = {};                    // teacher|day|slot, so nobody is asked to be in two places
+  const teacherFor = (sub, i) => { const ts = d.teachers.filter(t => t.subject === sub); return ts.length ? ts[i % ts.length].id : ""; };
+  d.sections.forEach((sec, i) => {
+    const own = sec.program && all.includes(sec.program) ? [sec.program] : [];
+    const subs = areas.length ? [...areas, ...own] : all;
+    const n = subs.length;
+    schoolDays(d).forEach((day, di) => {
+      const taken = new Set();                  // one period of a subject a day for this section
+      SEED_SLOTS.forEach(([start, end], j) => {
+        if (taken.size >= n) return;
+        /* the rotation says which subject this slot wants; if that subject's teacher is already
+           teaching somewhere else then, walk on to the next subject that is free */
+        for (let k = 0; k < n; k++) {
+          const sub = subs[(i + j + di + k) % n];
+          if (taken.has(sub)) continue;
+          const t = teacherFor(sub, i), slot = t && t + "|" + day + "|" + start;
+          if (slot && busy[slot]) continue;
+          if (slot) busy[slot] = 1;
+          taken.add(sub);
+          out.push({ id: "E" + (out.length + 1), day, start, end, section: sec.id, subject: sub, teacher: t, room: sec.room || "" });
+          break;
+        }
+      });
+    });
+  });
+  return out;
+}
+/* ---------- is this board still the one it was handed? ----------
+   Asked before a starter board is rebuilt. The tests are structural rather than an exact comparison
+   against seedSchedule, so they still recognise a board laid out by an earlier version of it. */
+/* the sections are as a starter lays them out: the same names in order, and the room and adviser each
+   one is seeded with. Rooms and advisers come from the same formulas seedSections uses, so this still
+   recognises a list longer than the current starter's. */
+function starterSections(d, names) {
+  return d.sections.length === names.length &&
+    d.sections.every((x, i) => x.name === names[i] && x.room === "Rm " + (101 + i) && (x.adviser || "") === starterAdviser(i));
+}
+// every class sits on a starter slot, in one of these sections, one period of each subject a day
+function starterLayout(d) {
+  if (!d.schedule.length) return false;                 // an empty board is handled on its own
+  const slots = new Set(SEED_SLOTS.map(([a, z]) => a + "-" + z));
+  const ids = new Set(d.sections.map(s => s.id));
+  if (!d.schedule.every(e => ids.has(e.section) && slots.has(e.start + "-" + e.end))) return false;
+  const days = schoolDays(d).length || 1;
+  return d.sections.every(sec => {
+    const mine = d.schedule.filter(e => e.section === sec.id);
+    return mine.length === new Set(mine.map(e => e.subject)).size * days;
+  });
+}
+const blank = () => {
+  const d = {
+  school: { name: "Fatima National High School", division: "Schools Division Office of General Santos City", sy: "S.Y. 2026-2027" },
+  days: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+  day: { start: 6 * 60, end: 18 * 60 + 30 },
+  sections: seedSections(), subjects: [...DEFAULT_SUBJECTS, FACULTY].map(s => ({ ...s })), teachers: seedTeachers(), schedule: [], facultyAdded: true,
+  cards: [...DEFAULT_TEACHERS.map((t, i) => ({ id: "C" + (i + 1), subject: t.subject, teacher: t.id })), { id: "C" + (DEFAULT_TEACHERS.length + 1), subject: FACULTY.id, teacher: "" }],
+  breaks: DEFAULT_BREAKS.map(b => ({ ...b })),
+  };
+  d.schedule = seedSchedule(d);
+  return d;
+};
+function uid(prefix, list) { let n = list.length + 1; while (list.some(x => x.id === prefix + n)) n++; return prefix + n; }
+function normalize(raw) {
+  const d = blank();
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new Error("not a class program file");
+  if (Number.isFinite(raw.updatedAt)) d.updatedAt = raw.updatedAt; // when the admin last saved; shown on the teacher page
+  if (raw.school && typeof raw.school === "object")
+    for (const k of ["name", "division", "sy"]) if (typeof raw.school[k] === "string") d.school[k] = raw.school[k];
+  if (Array.isArray(raw.days) && raw.days.length) d.days = raw.days.map(String);
+  if (d.days.join() === "Mon,Tue,Wed,Thu,Fri") d.days.push("Sat", "Sun"); // weekend columns added to an older board
+  if (raw.day && Number.isFinite(raw.day.start) && Number.isFinite(raw.day.end) && raw.day.end > raw.day.start)
+    d.day = { start: raw.day.start, end: raw.day.end };
+  if (d.day.start === 6 * 60 && d.day.end === 18 * 60) d.day.end = 18 * 60 + 30; // the earlier default window, extended for the 5:15-6:15 class
+  for (const k of ["sections", "subjects", "teachers", "schedule", "cards", "breaks"])
+    if (Array.isArray(raw[k])) d[k] = raw[k].filter(x => x && typeof x === "object");
+  if (!Array.isArray(raw.breaks)) d.breaks = DEFAULT_BREAKS.map(b => ({ ...b }));
+  d.breaks = d.breaks.filter(b => Number.isFinite(b.start) && Number.isFinite(b.end) && b.end > b.start);
+  d.breaks.forEach((b, i) => { if (!b.id) b.id = "B" + (i + 1); if (typeof b.label !== "string") b.label = "Break"; });
+  // an untouched starter timetable from an earlier layout is re-laid onto the current one (breaks included)
+  let reseed = false;
+  const managed = !!raw.managed; // a school's level board is never filled with the demo's starter data
+  d.managed = managed;
+  for (const L of managed ? [] : PREV_LAYOUTS) {
+    const sameBreaks = d.breaks.length === L.breaks.length && d.breaks.every((b, i) => b.label === L.breaks[i][0] && b.start === L.breaks[i][1] && b.end === L.breaks[i][2]);
+    if (!sameBreaks) continue;
+    const onSlots = d.schedule.length && d.schedule.every(e => L.slots.some(([a, z]) => e.start === a && e.end === z));
+    if (onSlots && d.schedule.length === d.sections.length * schoolDays(d).length * Math.min(L.slots.length, d.subjects.filter(x => !isFaculty(x)).length)) {
+      d.breaks = DEFAULT_BREAKS.map(b => ({ ...b })); reseed = true;
+    }
+    if (reseed) break; // several earlier layouts share the same breaks, so keep looking until the slots match too
+  }
+  /* a board still carrying an earlier starter roster is brought up to the current one. Only an
+     untouched roster is replaced: every subject and every teacher has to still be the one that was
+     seeded, so a board somebody has actually edited is left exactly as it is. */
+  const sameRoster = ({ subjects: subs, teachers: tchs }) =>
+    d.subjects.filter(x => !isFaculty(x)).length === subs.length && subs.every(s => d.subjects.some(o => o.id === s.id && o.name === s.name)) &&
+    d.teachers.length === tchs.length && tchs.every(t => d.teachers.some(o => o.id === t.id && o.name === t.name));
+  if (!managed && PREV_ROSTERS.some(sameRoster)) {
+    d.subjects = [...DEFAULT_SUBJECTS, ...(d.subjects.filter(isFaculty).length ? [FACULTY] : [])].map(s => ({ ...s }));
+    d.teachers = seedTeachers();
+    d.cards = [];                    // rebuilt below, one per subject-and-teacher pair
+    d.sections = seedSections();
+    d.schedule = []; d.cleared = false; reseed = true;
+  }
+  // a board with the learning areas but not the special program gets the special program added
+  const hasAllOf = (list, ids) => ids.every(id => list.some(x => x.id === id));
+  const coreIds = DEFAULT_SUBJECTS.filter(x => !x.group).map(x => x.id), newSubjects = DEFAULT_SUBJECTS.filter(x => x.group);
+  const coreTeachers = DEFAULT_TEACHERS.filter(t => coreIds.includes(t.subject)), newTeachers = DEFAULT_TEACHERS.filter(t => !coreIds.includes(t.subject));
+  if (!managed && d.subjects.length && hasAllOf(d.subjects, coreIds) && !newSubjects.some(x => d.subjects.some(o => o.id === x.id))) {
+    d.subjects.push(...newSubjects.map(x => ({ ...x })));
+    if (coreTeachers.every(t => d.teachers.some(o => o.id === t.id && o.name === t.name)) && !newTeachers.some(t => d.teachers.some(o => o.id === t.id))) {
+      d.teachers.push(...newTeachers.map(t => ({ ...t })));
+      if (Array.isArray(raw.cards)) d.cards.push(...newTeachers.map(t => ({ id: "", subject: t.subject, teacher: t.id })));
+    }
+  }
+  // no sections, or only the untouched placeholder from an earlier version: start with the fruit sections
+  const untouchedOld = !d.schedule.length && d.sections.length === OLD_DEFAULT_SECTIONS.length && d.sections.every((x, i) => x.name === OLD_DEFAULT_SECTIONS[i]);
+  if (!managed && (!d.sections.length || untouchedOld || (d.sections.length === 1 && d.sections[0].name === "Section 1" && !d.schedule.length))) d.sections = seedSections();
+  else if (!managed) {
+    const set = PREV_SECTION_SETS.find(names => d.sections.length === names.length && d.sections.every((x, i) => x.name === names[i]));
+    if (set && starterSections(d, set) && starterLayout(d)) {
+      // nobody has touched this starter board: hand it the current one, programs and timetable included
+      d.sections = seedSections();
+      d.schedule = []; d.cleared = false; reseed = true;
+    } else if (set) {
+      // it has been worked on: add any sections the current list has beyond this one
+      for (const s of seedSections().slice(set.length)) {
+        if (d.sections.some(o => o.id === s.id)) s.id = uid("S", d.sections);
+        d.sections.push(s);
+      }
+    }
+  }
+  /* ---------- clearing out sections the starter no longer has ----------
+     A board carrying starter sections that have since been dropped loses them, along with whatever was
+     on their calendar. It happens once and is then recorded, so a section somebody creates later under
+     one of those names is theirs to keep. */
+  d.tidied = !!raw.tidied;
+  if (!managed && !d.tidied) {
+    const dropped = new Set([].concat(...PREV_SECTION_SETS).filter(n => !DEFAULT_SECTIONS.includes(n)));
+    const going = d.sections.filter(x => dropped.has(x.name));
+    if (going.length) {
+      const ids = new Set(going.map(x => x.id));
+      d.sections = d.sections.filter(x => !ids.has(x.id));
+      d.schedule = d.schedule.filter(e => !ids.has(e.section));
+    }
+  }
+  d.tidied = true;
+  d.subjectsCleared = !!raw.subjectsCleared;
+  if (!managed && !d.subjects.length && !d.subjectsCleared) d.subjects = DEFAULT_SUBJECTS.map(s => ({ ...s }));
+  // Faculty joins boards saved before it existed (a subject already called Faculty becomes it); removing it later sticks
+  const facName = x => String(x.name || "").trim().toLowerCase() === "faculty";
+  for (const x of d.subjects) if (facName(x)) x.faculty = true;
+  if (!raw.facultyAdded && !d.subjectsCleared && !d.subjects.some(isFaculty)) d.subjects.push({ ...FACULTY });
+  d.facultyAdded = true;
+  // a board with no teachers at all gets the starter roster, four per starter subject
+  let seededTeachers = false;
+  if (!managed && !d.teachers.length) {
+    const have = new Set(d.subjects.map(x => x.id));
+    d.teachers = seedTeachers().filter(t => have.has(t.subject));
+    seededTeachers = d.teachers.length > 0;
+  }
+  // older files kept the advisory on the teacher; the section owns it now
+  for (const t of d.teachers) for (const sid of t.adviserOf || []) {
+    const s = d.sections.find(x => x.id === sid);
+    if (s && !s.adviser) s.adviser = t.id;
+  }
+  d.subjects.forEach((s, i) => { if (typeof s.hue !== "number") s.hue = HUES[i % HUES.length]; });
+  d.sections.forEach((x, i) => { if (typeof x.hue !== "number") x.hue = SEC_HUES[i % SEC_HUES.length]; });
+  // starter sections saved before head counts existed get their starter figure
+  if (!managed) for (const x of d.sections) { const i = DEFAULT_SECTIONS.indexOf(x.name); if (i >= 0 && x.students == null) x.students = 45; }
+  // starter sections that never got an adviser take their starter teacher, if that teacher is still on the roster
+  for (const x of d.sections) {
+    const i = DEFAULT_SECTIONS.indexOf(x.name);
+    if (managed || i < 0 || x.adviser) continue;
+    const t = d.teachers.find(o => o.id === starterAdviser(i)), want = starterAdviserOf(i);
+    if (t && want && t.name === want.name) x.adviser = t.id;
+  }
+  // older files scheduled by period id; convert to clock times using their period table
+  const periods = Array.isArray(raw.periods) ? raw.periods : [];
+  d.schedule = d.schedule.map(e => {
+    const out = { ...e };
+    if (!Number.isFinite(out.start) && out.period) {
+      const p = periods.find(x => x.id === out.period);
+      if (p) { out.start = toMin(p.start); out.end = toMin(p.end); }
+    }
+    delete out.period;
+    return out;
+  }).filter(e => Number.isFinite(e.start) && Number.isFinite(e.end) && e.end > e.start);
+  for (const e of d.schedule) if (!e.id) e.id = uid("E", d.schedule);
+  // cards: one per subject+teacher pair on the tray; derive them for files that predate cards
+  const subIds = new Set(d.subjects.map(x => x.id)), tchIds = new Set(d.teachers.map(x => x.id));
+  d.cards = (Array.isArray(raw.cards) ? d.cards : []).filter(c => subIds.has(c.subject)).map(c => ({ id: c.id, subject: c.subject, teacher: tchIds.has(c.teacher) ? c.teacher : "" }));
+  if (!Array.isArray(raw.cards)) {
+    for (const t of d.teachers) if (subIds.has(t.subject)) d.cards.push({ id: "", subject: t.subject, teacher: t.id });
+    for (const x of d.subjects) if (!d.cards.some(c => c.subject === x.id)) d.cards.push({ id: "", subject: x.id, teacher: "" });
+  }
+  if (seededTeachers) {
+    for (const t of d.teachers) if (!d.cards.some(c => c.subject === t.subject && c.teacher === t.id)) d.cards.push({ id: "", subject: t.subject, teacher: t.id });
+    d.cards = d.cards.filter(c => c.teacher || !d.cards.some(o => o.subject === c.subject && o.teacher));
+  }
+  for (const t of d.teachers) if (subIds.has(t.subject) && !d.cards.some(c => c.teacher === t.id && c.subject === t.subject)) d.cards.push({ id: "", subject: t.subject, teacher: t.id });
+  // a teacherless card is redundant once its subject has cards with teachers
+  d.cards = d.cards.filter(c => c.teacher || !d.cards.some(o => o.subject === c.subject && o.teacher));
+  for (const x of d.subjects) if (isFaculty(x) && !d.cards.some(c => c.subject === x.id)) d.cards.push({ id: "", subject: x.id, teacher: "" });
+  for (const c of d.cards) if (!c.id || d.cards.filter(o => o.id === c.id).length > 1) c.id = uid("C", d.cards);
+  // nothing scheduled yet (and not emptied on purpose): start from the populated timetable
+  d.cleared = !!raw.cleared;
+  if (!managed && ((!d.schedule.length && !d.cleared) || reseed)) d.schedule = seedSchedule(d);
+  return d;
+}
+function load() {
+  try { const raw = localStorage.getItem(STORE); if (raw) return followRegistry(normalize(JSON.parse(raw))); } catch (e) {}
+  return MANAGED ? followRegistry(normalize(managedStart())) : blank();
+}
+/* ---------- a school's year-level board: starts empty and follows the onboarding registry ---------- */
+function managedStart() {
+  const sch = Orchid.load().schools.find(s => s.id === MANAGED.school);
+  const now = new Date(), y = now.getMonth() >= 5 ? now.getFullYear() : now.getFullYear() - 1; // school years start in June
+  return { managed: true, school: { name: sch ? sch.name : "", division: "", sy: `S.Y. ${y}-${y + 1}` }, sections: [], subjects: [], teachers: [], cards: [], schedule: [], cleared: true };
+}
+// onboarded teachers of this level join the board with a card for their subject; the section each one advises
+// becomes (or stays) a section with them as its adviser; head counts follow enrolment. Nothing is removed here.
+function followRegistry(d) {
+  if (!MANAGED) return d;
+  const reg = Orchid.load(), sch = reg.schools.find(s => s.id === MANAGED.school), level = MANAGED.level;
+  if (!sch) return d;
+  d.managed = true;
+  d.school.name = sch.name;
+  const nextId = (prefix, list) => { let n = list.length + 1; while (list.some(x => x.id === prefix + n)) n++; return prefix + n; };
+  for (const t of reg.teachers.filter(x => x.school === sch.id && x.level === level && x.status === "onboarded")) {
+    let sub = t.subject ? d.subjects.find(s => !isFaculty(s) && (Orchid.same(s.name, t.subject) || Orchid.same(s.short, t.subject))) : null;
+    if (t.subject && !sub) {
+      sub = { id: nextId("SUB", d.subjects), name: Orchid.norm(t.subject), short: Orchid.norm(t.subject), periods: "", hue: HUES[d.subjects.filter(s => !isFaculty(s)).length % HUES.length] };
+      d.subjects.push(sub);
+    }
+    let bt = d.teachers.find(x => x.id === t.id);
+    if (!bt) { bt = { id: t.id, name: t.name, subject: sub ? sub.id : "" }; d.teachers.push(bt); }
+    else { bt.name = t.name; if (!bt.subject && sub) bt.subject = sub.id; }
+    if (bt.subject && !d.cards.some(c => c.subject === bt.subject && c.teacher === bt.id)) {
+      const open = d.cards.find(c => c.subject === bt.subject && !c.teacher);
+      if (open) open.teacher = bt.id; else d.cards.push({ id: nextId("C", d.cards), subject: bt.subject, teacher: bt.id });
+    }
+    if (t.section) {
+      let sec = d.sections.find(x => Orchid.same(x.name, t.section));
+      if (!sec) { sec = { id: nextId("S", d.sections), grade: level, name: Orchid.norm(t.section), room: "", adviser: "", hue: SEC_HUES[d.sections.length % SEC_HUES.length], students: "" }; d.sections.push(sec); }
+      for (const o of d.sections) if (o !== sec && o.adviser === t.id) o.adviser = "";
+      sec.adviser = t.id;
+    }
+  }
+  for (const sec of d.sections) {
+    const n = reg.students.filter(s => s.school === sch.id && s.level === level && s.enrolled && Orchid.same(s.section, sec.name)).length;
+    if (n) sec.students = n;
+  }
+  return d;
+}
+let DATA = load();
+function save() { DATA.updatedAt = Date.now(); try { localStorage.setItem(STORE, JSON.stringify(DATA)); } catch (e) {} }
+
+/* ---------- derived lookups, rebuilt on every render ---------- */
+let SUB, SEC, TCH, CARD, HOME_ROOMS, ROOMS, CONFLICTS;
+function rebuild() {
+  SUB = Object.fromEntries(DATA.subjects.map(s => [s.id, s]));
+  SEC = Object.fromEntries(DATA.sections.map(s => [s.id, s]));
+  TCH = Object.fromEntries(DATA.teachers.map(t => [t.id, t]));
+  DATA.schedule = DATA.schedule.filter(e => SEC[e.section] && (SUB[e.subject] || (TRANSPOSED && !e.subject)) && DATA.days.includes(e.day) && e.end > e.start);
+  for (const e of DATA.schedule) if (e.teacher && !TCH[e.teacher]) e.teacher = "";
+  DATA.cards = (DATA.cards || []).filter(c => SUB[c.subject]);
+  for (const c of DATA.cards) if (c.teacher && !TCH[c.teacher]) c.teacher = "";
+  DATA.cards = DATA.cards.filter((c, i, a) => a.findIndex(o => o.subject === c.subject && o.teacher === c.teacher) === i);
+  DATA.cards = DATA.cards.filter(c => c.teacher || !DATA.cards.some(o => o.subject === c.subject && o.teacher));
+  CARD = Object.fromEntries(DATA.cards.map(c => [c.id, c]));
+  HOME_ROOMS = new Set(DATA.sections.map(s => s.room).filter(Boolean));
+  ROOMS = [...new Set([...DATA.schedule.map(e => e.room), ...HOME_ROOMS].filter(Boolean))].sort();
+  CONFLICTS = findConflicts();
+}
+// a card for this subject+teacher pair; a teacherless card for the subject is upgraded rather than duplicated
+function ensureCard(subId, tchId) {
+  let c = DATA.cards.find(x => x.subject === subId && x.teacher === (tchId || ""));
+  if (c) return c;
+  if (tchId) { c = DATA.cards.find(x => x.subject === subId && !x.teacher); if (c) { c.teacher = tchId; return c; } }
+  c = { id: uid("C", DATA.cards), subject: subId, teacher: tchId || "" };
+  DATA.cards.push(c);
+  return c;
+}
+const adviserOf = t => DATA.sections.filter(s => s.adviser === t.id);
+const sameName = (a, b) => String(a || "").trim().toLowerCase() === String(b || "").trim().toLowerCase();
+const findSubject = name => DATA.subjects.find(s => sameName(s.name, name) || (s.short && sameName(s.short, name)));
+const findTeacher = name => DATA.teachers.find(t => sameName(t.name, name));
+function ensureSubject(name) {
+  let s = findSubject(name);
+  if (!s) { DATA.subjectsCleared = false; s = { id: uid("SUB", DATA.subjects), name: name.trim(), short: name.trim(), periods: "", hue: HUES[DATA.subjects.length % HUES.length] }; DATA.subjects.push(s); }
+  return s;
+}
+function ensureTeacher(name, subjectId) {
+  if (isFaculty(SUB[subjectId])) subjectId = ""; // Faculty is not a learning area
+  let t = findTeacher(name);
+  if (!t) { t = { id: uid("T", DATA.teachers), name: name.trim(), subject: subjectId || "" }; DATA.teachers.push(t); }
+  else if (!t.subject && subjectId) t.subject = subjectId;
+  return t;
+}
+
+const PARTICLES = ["delos", "dela", "de", "del", "san", "santa"];
+function surname(full) {
+  const w = (full || "").trim().split(" ");
+  if (w.length > 2 && PARTICLES.includes(w[w.length - 2].toLowerCase())) return w.slice(-2).join(" ");
+  return w[w.length - 1];
+}
+function initials(full) {
+  const w = (full || "").replace(/^Ma\.\s*/, "M").split(" ").filter(Boolean);
+  if (!w.length) return "?";
+  return (w[0][0] + (surname(full)[0] || "")).toUpperCase();
+}
+
+/* ---------- integrity check ---------- */
+function findConflicts() {
+  const out = [];
+  for (const dim of ["teacher", "section", "room"]) {
+    const groups = {};
+    for (const e of DATA.schedule) { if (!e[dim]) continue; (groups[e[dim] + "|" + e.day] ||= []).push(e); }
+    for (const g of Object.values(groups)) {
+      g.sort((a, b) => a.start - b.start);
+      for (let i = 0; i < g.length; i++) for (let j = i + 1; j < g.length && g[j].start < g[i].end; j++) out.push({ dim, a: g[i], b: g[j] });
+    }
+  }
+  return out;
+}
+// a teacher is shown in the colour of the section they advise; without one, their learning area's
+const teacherHue = (t, sub) => window.Orchid && Orchid.teacherHue ? Orchid.teacherHue(t, DATA.sections, sub) : (sub ? sub.hue : 212);
+const minutesOf = list => list.reduce((n, e) => n + (e.end - e.start), 0);
+function loadOf(tid) {
+  const mine = DATA.schedule.filter(e => e.teacher === tid);
+  const perDay = {};
+  for (const e of mine) perDay[e.day] = (perDay[e.day] || 0) + (e.end - e.start);
+  const days = DATA.days.map(d => ({ d, n: perDay[d] || 0 })).sort((a, b) => b.n - a.n);
+  return { total: minutesOf(mine), count: mine.length, perDay, peak: days[0] || { d: "", n: 0 }, sections: [...new Set(mine.map(e => e.section))] };
+}
+
+/* ---------- state ---------- */
+const state = { role: "admin", view: "section", key: "", teacher: "", focus: null, paint: null,
+  trayOpen: (() => { try { return localStorage.getItem(STORE + ".tray") !== "closed"; } catch (e) { return true; } })(),
+  tsec: "", tmode: (() => { try { return localStorage.getItem(STORE + ".tmode") === "day" ? "day" : "week"; } catch (e) { return "week"; } })(),
+  // a program is built one day at a time with every section side by side, so that is where a board opens
+  mode: (() => { try { return localStorage.getItem(STORE + ".mode") === "week" ? "week" : "day"; } catch (e) { return "day"; } })(),
+  day: (() => { try { return localStorage.getItem(STORE + ".day") || "Mon"; } catch (e) { return "Mon"; } })(),
+  days: (() => { try { const v = JSON.parse(localStorage.getItem(STORE + ".days") || "null"); return Array.isArray(v) && v.length ? v : null; } catch (e) { return null; } })() };
+if (!state.days) state.days = [state.day];
+// selected days in calendar order; at least one stays selected
+const selDays = () => { const d = DATA.days.filter(x => state.days.includes(x)); return d.length ? d : [DATA.days[0]]; };
+function toggleDay(d) {
+  const cur = selDays();
+  state.days = cur.includes(d) ? (cur.length > 1 ? cur.filter(x => x !== d) : cur) : DATA.days.filter(x => cur.includes(x) || x === d);
+  try { localStorage.setItem(STORE + ".days", JSON.stringify(state.days)); } catch (e) {}
+}
+function setMode(m) { state.mode = m; try { localStorage.setItem(STORE + ".mode", m); } catch (e) {} }
+function setDay(d) { state.day = d; try { localStorage.setItem(STORE + ".day", d); } catch (e) {} }
+const DAY_NAMES = { Mon: "Monday", Tue: "Tuesday", Wed: "Wednesday", Thu: "Thursday", Fri: "Friday", Sat: "Saturday", Sun: "Sunday" };
+const dayMode = () => viewMode() === "section" && state.mode === "day";
+const $ = id => document.getElementById(id);
+const viewMode = () => state.view === "setup" ? "section" : state.view;
+const VIEWS = [
+  { id: "section", label: "By section" },
+  { id: "teacher", label: "By teacher" },
+  { id: "room", label: "By room" },
+  { id: "setup", label: "&#9881; Setup" },
+];
+function optionsFor(view) {
+  if (view === "section") return DATA.sections.map(s => [s.id, s.name || s.id]);
+  if (view === "teacher") return DATA.teachers.map(t => [t.id, (t.name || t.id) + (SUB[t.subject] ? "  ·  " + (SUB[t.subject].short || SUB[t.subject].name) : "")]);
+  return ROOMS.map(r => [r, r]);
+}
+
+/* ---------- render ---------- */
+function masthead() {
+  const n = DATA.school.name || "Orchid";
+  $("schoolName").textContent = n;
+  $("seal").textContent = (n.trim()[0] || "?").toUpperCase();
+  const consoleLink = MANAGED ? ` · <a href="${esc(Orchid.link("Orchid-join.html", { role: "admin" }))}">Switch level</a>` : "";
+  $("schoolSub").innerHTML = esc([MANAGED ? Orchid.levelLabel(MANAGED.level) + " board" : "", DATA.school.division, DATA.school.sy].filter(Boolean).join(" · ")) + consoleLink;
+  $("footSchool").textContent = n;
+}
+
+function render() {
+  rebuild();
+  if (carry && !document.body.contains(carry.el)) carry = null;
+  $("board").hidden = false; // the teacher's Today layout hides it; every other layout shows it
+  const admin = state.role === "admin";
+  $("roleAdmin").setAttribute("aria-pressed", admin);
+  $("roleTeacher").setAttribute("aria-pressed", !admin);
+  $("tabs").hidden = !admin;
+  $("bar").hidden = !admin;
+  state.focus = null;
+  admin ? renderAdmin() : renderTeacher();
+  renderLegend();
+  $("legend").hidden = !admin; // teachers see only their program
+}
+
+function renderAdmin() {
+  $("who").innerHTML = "";
+  $("tabs").innerHTML = VIEWS.map(v =>
+    `<button class="tab${v.id === "setup" ? " tab-setup" : ""}" role="tab" data-view="${v.id}" aria-selected="${state.view === v.id}">${v.label}</button>`
+  ).join("");
+  $("tabs").querySelectorAll(".tab").forEach(b => b.onclick = () => {
+    const before = viewMode();
+    state.view = b.dataset.view;
+    if (viewMode() !== before) state.key = "";
+    render();
+  });
+
+  const v = viewMode();
+  const opts = optionsFor(v);
+  if (!opts.some(o => o[0] === state.key)) state.key = opts.length ? opts[0][0] : "";
+  const label = { section: "Section", teacher: "Teacher", room: "Room" }[v];
+  const n = CONFLICTS.length;
+  const keyBtns = v === "room" ? "" :
+    (state.key ? `<button type="button" class="btn" id="editKey" title="Rename or remove this ${label.toLowerCase()}">&#9998; ${label}</button>` : "") +
+    `<button type="button" class="btn" id="addKey">+ New ${label.toLowerCase()}</button>`;
+
+  $("bar").innerHTML = v === "section" ? `
+    ${TRANSPOSED ? "" : `<div class="roles" role="group" aria-label="Calendar layout">
+      <button type="button" class="role" id="modeWeek" aria-pressed="${state.mode !== "day"}"><span class="dot"></span>Week &middot; one section</button>
+      <button type="button" class="role" id="modeDay" aria-pressed="${state.mode === "day"}"><span class="dot"></span>Day &middot; all sections</button>
+    </div>`}
+    ${dayMode() ? `<button type="button" class="btn btn-primary" id="applyWeek"
+      title="Put this day's program on every other school day, for every section">&#10697; Apply ${esc(DAY_NAMES[selDays()[0]] || selDays()[0])} to the rest of the week</button>
+    <button type="button" class="btn" id="applyPick" title="Choose which days to copy onto">Copy to&hellip;</button>` : ""}
+    <div class="spacer"></div>
+    <div class="pill ${n ? "pill-crit" : "pill-ok"}">
+      ${n ? "&#9888; " + n + " overlap" + (n > 1 ? "s" : "") : "No double-booked teachers, sections or rooms"}
+    </div>` : `
+    <div class="field">
+      <label for="pick">${label}</label>
+      <select id="pick"${opts.length ? "" : " disabled"}>${opts.length
+        ? opts.map(o => `<option value="${esc(o[0])}"${o[0] === state.key ? " selected" : ""}>${esc(o[1])}</option>`).join("")
+        : `<option>No ${label.toLowerCase()}s yet</option>`}</select>
+    </div>
+    ${keyBtns}
+    <div class="spacer"></div>
+    <div class="pill ${n ? "pill-crit" : "pill-ok"}">
+      ${n ? "&#9888; " + n + " overlap" + (n > 1 ? "s" : "") : "No double-booked teachers, sections or rooms"}
+    </div>`;
+  if ($("pick")) $("pick").onchange = e => { state.key = e.target.value; render(); };
+  if ($("modeWeek")) $("modeWeek").onclick = () => { setMode("week"); render(); };
+  if ($("modeDay")) $("modeDay").onclick = () => { setMode("day"); render(); };
+  // the day on screen becomes every other school day's program; the weekend is left alone
+  if ($("applyWeek")) $("applyWeek").onclick = () => {
+    const src = selDays()[0], targets = schoolDays(DATA).filter(d => d !== src);
+    if (!targets.length) return toast("There is no other school day to copy onto.");
+    if (!DATA.schedule.some(e => e.day === src)) return toast(`${DAY_NAMES[src] || src} has no classes to copy yet.`);
+    const n = DATA.schedule.filter(e => targets.includes(e.day)).length;
+    const where = targets.map(d => DAY_NAMES[d] || d).join(", ");
+    if (n && !confirm(`Replace the ${n} class${n === 1 ? "" : "es"} already on ${where} with ${DAY_NAMES[src] || src}'s program? You can undo this.`)) return;
+    copyDay(src, targets, null, true);
+  };
+  if ($("applyPick")) $("applyPick").onclick = () => openCopyDay(selDays()[0], null);
+  if ($("editKey")) $("editKey").onclick = () => v === "section" ? openSectionEditor(SEC[state.key]) : openTeacherEditor(TCH[state.key]);
+  if ($("addKey")) $("addKey").onclick = () => v === "section" ? openSectionEditor(null) : openTeacherEditor(null);
+
+  drawGrid(state.key || dayMode() || TRANSPOSED ? filterEntries() : []);
+  $("extra").innerHTML = "";
+  if (state.view === "setup") renderSetup();
+  else if ((v === "teacher" || v === "section") && DATA.teachers.length) renderLoadTable();
+}
+
+function renderTeacher() {
+  $("tabs").innerHTML = "";
+  $("extra").innerHTML = "";
+  if (!TCH[state.teacher]) state.teacher = DATA.teachers.length ? DATA.teachers[0].id : "";
+  const t = TCH[state.teacher];
+  if (!t) {
+    $("who").innerHTML = `<div class="who"><div class="who-l"><div>
+      <div class="who-n">No teachers yet</div>
+      <div class="who-s">Type a teacher's name when filling a class under Admin, and their program will appear here.</div>
+    </div></div></div>`;
+    drawGrid([], "teacher");
+    return;
+  }
+  const l = loadOf(t.id), sub = SUB[t.subject], adv = adviserOf(t);
+  const hue = teacherHue(t, sub);   // the section they advise, or their learning area
+  $("who").innerHTML = `
+    <div class="who">
+      <div class="who-l">
+        <div class="avatar${wh(sub)}" style="--h:${hue}">${esc(initials(t.name))}</div>
+        <div>
+          <div class="who-n">${esc(t.name || t.id)}${adv.length ? `<span class="adv">ADVISER &middot; ${esc(adv[0].name)}</span>` : ""}</div>
+          <div class="who-s">${sub ? esc(sub.name) + " &middot; " : ""}${l.sections.length} section${l.sections.length === 1 ? "" : "s"} &middot; ${esc(DATA.school.sy)}</div>
+        </div>
+      </div>
+      <div class="who-r no-print">
+        <div class="field">
+          <label for="me">Signed in as</label>
+          <select id="me">${DATA.teachers.map(x =>
+            `<option value="${esc(x.id)}"${x.id === t.id ? " selected" : ""}>${esc(x.name || x.id)}</option>`).join("")}</select>
+        </div>
+        <div class="hint">In a live build this comes from the account. Teachers see only their own program.</div>
+      </div>
+    </div>`;
+  $("me").onchange = e => { state.teacher = e.target.value; render(); };
+
+  const mine = DATA.schedule.filter(e => e.teacher === t.id);
+  const lanes = DATA.sections.filter(x => mine.some(e => e.section === x.id)).map(x => x.id);
+  // week: one section at a time; day: all of this teacher's sections side by side for the chosen days
+  $("bar").hidden = false;
+  $("bar").innerHTML = `<div class="roles" role="group" aria-label="Calendar layout">
+      <button type="button" class="role" id="tWeek" aria-pressed="${state.tmode !== "day"}"><span class="dot"></span>Week &middot; one section</button>
+      <button type="button" class="role" id="tDay" aria-pressed="${state.tmode === "day"}"><span class="dot"></span>Day &middot; my sections</button>
+    </div>`;
+  const setT = m => { state.tmode = m; try { localStorage.setItem(STORE + ".tmode", m); } catch (e) {} render(); };
+  $("tWeek").onclick = () => setT("week");
+  $("tDay").onclick = () => setT("day");
+  if (state.tmode === "day" && lanes.length) {
+    drawGrid(DATA.schedule.filter(e => lanes.includes(e.section)), "teacher", { mine: t.id, byDay: true, sections: lanes });
+    const box = $("secs"), on = selDays();
+    box.hidden = false;
+    box.innerHTML = DATA.days.map(d => { const n = mine.filter(e => e.day === d).length;
+      return `<button type="button" class="scard plain" data-day="${esc(d)}" aria-pressed="${on.includes(d)}" title="Show or hide ${esc(DAY_NAMES[d] || d)}">
+        <span>${esc(DAY_NAMES[d] || d)}</span><span class="sc-m">${n ? n + " of my class" + (n === 1 ? "" : "es") : "none of mine"}</span></button>`; }).join("") +
+      `<span class="secs-hint">Days. Click to show or hide a day; each selected day shows your sections side by side, your classes highlighted.</span>`;
+    box.querySelectorAll(".scard[data-day]").forEach(b => b.onclick = () => { toggleDay(b.dataset.day); render(); });
+  } else if (lanes.length) {
+    if (!lanes.includes(state.tsec)) state.tsec = lanes[0];
+    drawGrid(DATA.schedule.filter(e => e.section === state.tsec), "teacher", { mine: t.id, section: state.tsec });
+    const box = $("secs");
+    box.hidden = false;
+    box.innerHTML = lanes.map(id => { const sec = SEC[id], n = mine.filter(e => e.section === id).length;
+      return `<button type="button" class="scard" data-sec="${esc(id)}" style="--h:${sec.hue}" aria-pressed="${state.tsec === id}">
+        <span>${esc(sec.name)}</span><span class="sc-m">${sec.room ? esc(sec.room) + " &middot; " : ""}${n} of my class${n === 1 ? "" : "es"}</span></button>`; }).join("") +
+      `<span class="secs-hint">Your sections. Click one to see its full program with your classes highlighted.</span>`;
+    box.querySelectorAll(".scard").forEach(b => b.onclick = () => { state.tsec = b.dataset.sec; render(); });
+  } else {
+    drawGrid([], "teacher", { mine: t.id });
+  }
+  if (!mine.length) return;
+  $("extra").innerHTML = `
+    <div class="panel">
+      <div class="panel-head"><div class="board-title">My classes</div>
+        <div class="board-note">Learning area, section and where each meets</div></div>
+      <table>
+        <thead><tr><th>Section</th><th>Learning area</th><th class="num">Hours / week</th><th>Rooms used</th></tr></thead>
+        <tbody>${l.sections.map(s => {
+          const rows = mine.filter(e => e.section === s);
+          const rooms = [...new Set(rows.map(r => r.room).filter(Boolean))];
+          const subs = [...new Set(rows.map(r => (SUB[r.subject] || NO_SUB(r)).name))];
+          return `<tr><td class="t-name">${esc(SEC[s].name || s)}${SEC[s].adviser === t.id ? '<span class="adv">ADVISORY</span>' : ""}</td>
+            <td>${esc(subs.join(", "))}</td>
+            <td class="num mono">${hrs(minutesOf(rows))}</td>
+            <td class="t-sub mono">${esc(rooms.join(", ")) || "&mdash;"}</td></tr>`;
+        }).join("")}</tbody>
+      </table>
+    </div>`;
+  $("extra").querySelectorAll("tbody tr").forEach(tr => tr.style.cursor = "default");
+}
+
+function filterEntries() {
+  if (TRANSPOSED && viewMode() === "section") return DATA.schedule.slice();
+  if (dayMode()) { const ds = selDays(); return DATA.schedule.filter(e => ds.includes(e.day)); }
+  const f = { section: e => e.section === state.key, teacher: e => e.teacher === state.key, room: e => e.room === state.key };
+  return DATA.schedule.filter(f[viewMode()]);
+}
+
+/* ---------- the timeline grid ---------- */
+// overlapping classes on one day share the column side by side
+function layoutDay(list) {
+  const sorted = [...list].sort((a, b) => a.start - b.start || a.end - b.end);
+  const out = []; let cluster = [], clusterEnd = -1;
+  const flush = () => {
+    const cols = [], col = new Map();
+    for (const e of cluster) {
+      let c = cols.findIndex(end => end <= e.start);
+      if (c < 0) { c = cols.length; cols.push(0); }
+      cols[c] = e.end; col.set(e, c);
+    }
+    for (const e of cluster) out.push({ e, col: col.get(e), n: cols.length });
+    cluster = [];
+  };
+  for (const e of sorted) {
+    if (cluster.length && e.start >= clusterEnd) flush();
+    cluster.push(e); clusterEnd = Math.max(clusterEnd, e.end);
+  }
+  if (cluster.length) flush();
+  return out;
+}
+
+let drag = null; // { kind: "card"|"entry", id, offsetPx, dur }
+
+function drawGrid(entries, viewOverride, opts = {}) {
+  const view = viewOverride || viewMode();
+  const own = opts.mine ? entries.filter(e => e.teacher === opts.mine) : entries;
+  const g = $("grid");
+  const editable = state.role === "admin" && !viewOverride;
+  g.className = "tgrid";
+  if (TRANSPOSED && !viewOverride && view === "section") { drawGridT(entries, editable); return; }
+  const byDay = opts.byDay || (!viewOverride && dayMode());
+  const days = byDay ? (opts.days || selDays()) : [];
+  const secList = opts.sections ? DATA.sections.filter(x => opts.sections.includes(x.id)) : DATA.sections;
+  // columns: the days of one section (week), or the sections on each selected day
+  const cols = byDay
+    ? (secList.length ? days.flatMap(d => secList.map(x => ({ label: x.name || x.id, day: d, sec: x.id })))
+      : days.map(d => ({ label: DAY_NAMES[d] || d, day: d, sec: null })))   // no sections yet: the chosen days, ready for them
+    : DATA.days.map(d => ({ label: d, day: d, sec: view === "section" ? state.key : null }));
+  const canPlace = editable && (byDay ? secList.length > 0 : !!state.key);
+  const dayStart = DATA.day.start, dayEnd = DATA.day.end;
+  const H = (dayEnd - dayStart) / SLOT * SLOT_H;
+  const y = m => (m - dayStart) / SLOT * SLOT_H;
+  g.style.setProperty("--days", cols.length || DATA.days.length);
+  g.style.setProperty("--slot-h", SLOT_H + "px");
+  g.style.setProperty("--hour-h", (60 / SLOT * SLOT_H) + "px");
+  renderTray(editable);
+  renderSectionCards(editable && view === "section");
+
+  // in day mode a first header row names each day above its group of section columns
+  const dayRow = byDay && secList.length
+    ? `<div class="gh gday-spacer"></div>` + days.map(d => `<div class="gh gday" style="grid-column:span ${secList.length}">${esc(DAY_NAMES[d] || d)}</div>`).join("")
+    : "";
+  const head = [dayRow, '<div class="gh">Time</div>'].concat(cols.map(c => {
+    const sec = c.sec ? SEC[c.sec] : null;
+    if (!sec) return opts.lanes
+      ? `<div class="gh day two"><span class="gh-n">${esc(c.label)}</span><span class="gh-m">${opts.lanes.map(id => esc((SEC[id] || {}).name || id)).join(" &middot; ")}</span></div>`
+      : `<div class="gh day">${esc(c.label)}</div>`;
+    if (!byDay) return `<div class="gh day tint" style="--h:${sec.hue}">${esc(c.label)}</div>`;
+    const adv = TCH[sec.adviser];
+    const meta = [sec.room ? esc(sec.room) : "", adv ? esc(adv.name) : "no adviser"].filter(Boolean).join(" &middot; ");
+    return `<div class="gh day tint two" style="--h:${sec.hue}"><span class="gh-n">${esc(c.label)}</span><span class="gh-m">${meta}</span></div>`;
+  })).join("");
+  // the calendar is always drawn, times and breaks included, even before there are sections, teachers or classes
+  let body;
+  {
+    let hours = "";
+    const firstH = Math.ceil(dayStart / 60), lastH = Math.floor(dayEnd / 60);
+    for (let h = firstH; h <= lastH; h++)
+      hours += `<div class="hr${h === firstH && h * 60 === dayStart ? " first" : ""}${h === lastH && h * 60 === dayEnd ? " last" : ""}" style="top:${y(h * 60)}px">${hourLabel(h)}</div>`;
+    const colHtml = cols.map(c => {
+      const mine = entries.filter(e => e.day === c.day && (c.sec == null || e.section === c.sec));
+      const placed = opts.lanes ? mine.map(e => ({ e, col: opts.lanes.indexOf(e.section), n: opts.lanes.length })) : layoutDay(mine);
+      const blocks = placed.map(({ e, col, n }) => {
+        const sub = SUB[e.subject] || NO_SUB(e), t = TCH[e.teacher], sec = SEC[e.section];
+        const top = y(Math.max(e.start, dayStart)), h = y(Math.min(e.end, dayEnd)) - top;
+        if (h <= 0) return "";
+        const tn = t ? surname(t.name) : "";
+        const meta = view === "section" ? esc(tn) : view === "teacher" ? esc(sec.name) : [esc(sec.name), esc(tn)].filter(Boolean).join(" &middot; ");
+        const special = e.room && !HOME_ROOMS.has(e.room);
+        const w = 100 / n, left = col * w;
+        const ownCls = opts.mine ? (e.teacher === opts.mine ? " mine" : " other") : "";
+        return `<button type="button" class="blk${wh(sub)}${editable ? " editable" : ""}${h < 3 * SLOT_H ? " short" : ""}${n > 1 && !opts.lanes ? " clash" : ""}${ownCls}" data-id="${esc(e.id)}" data-teacher="${esc(e.teacher || "")}" data-sub="${esc(e.subject)}"
+            style="--h:${sub.hue};top:${top}px;height:${h - 2}px;left:calc(${left}% + 2px);width:calc(${w}% - 4px)"
+            title="${esc([sub.name, sec.name, t && t.name, fmt(e.start) + "–" + fmt(e.end), e.room].filter(Boolean).join(" · "))}"${editable ? ' draggable="true"' : ""}>
+          <span class="c-sub">${esc(sub.short || sub.name)}</span>
+          ${meta ? `<span class="c-meta">${meta}</span>` : ""}
+          <span class="c-time"><span class="when">${fmt(e.start)}&ndash;${fmt(e.end)}</span>${e.room ? ` <span class="room${special ? " special" : ""}">${esc(e.room)}</span>` : ""}</span>
+          ${editable ? '<span class="rz" aria-hidden="true"></span><span class="rzt" aria-hidden="true"></span>' : ""}
+        </button>`;
+      }).join("");
+      const bands = DATA.breaks.map(b => {
+        const top = y(Math.max(b.start, dayStart)), h = y(Math.min(b.end, dayEnd)) - top;
+        return h > 0 ? `<div class="brk${editable ? " editable" : ""}" data-brk="${esc(b.id)}" style="top:${top}px;height:${h}px"${editable ? ` title="${esc(b.label)}: drag to move, pull an edge to change how long, right-click to edit"` : ""}><span>${esc(b.label)}</span><span class="t">${fmt(b.start)}&ndash;${fmt(b.end)}</span>${editable ? '<span class="rzt" aria-hidden="true"></span><span class="rz" aria-hidden="true"></span>' : ""}</div>` : "";
+      }).join("");
+      return `<div class="day-col${canPlace ? " editable" : ""}" data-day="${esc(c.day)}" data-sec="${esc(c.sec || "")}" style="height:${H}px"><div class="ghost" hidden></div>${bands}${blocks}</div>`;
+    }).join("");
+    body = `<div class="time-col" style="height:${H}px">${hours}</div>${colHtml}`;
+  }
+  g.innerHTML = head + body;
+  bindGrid(g, editable, canPlace);
+  if (canPlace && view === "section") {
+    if (byDay) g.querySelectorAll(".gh.gday").forEach((h, i) => {
+      h.classList.add("copyable"); h.title = "Right-click to copy " + (DAY_NAMES[days[i]] || days[i]) + " for all sections";
+      h.oncontextmenu = ev => { ev.preventDefault(); openCopyDay(days[i], null); };
+    });
+    else g.querySelectorAll(".gh.day").forEach((h, i) => {
+      h.classList.add("copyable"); h.title = "Right-click to copy " + (DAY_NAMES[cols[i].day] || cols[i].day) + " for this section";
+      h.oncontextmenu = ev => { ev.preventDefault(); openCopyDay(cols[i].day, state.key); };
+    });
+  }
+
+  const name = byDay ? days.map(d => DAY_NAMES[d] || d).join(", ")
+    : view === "section" ? (SEC[state.key] || {}).name
+    : view === "teacher" ? (viewOverride ? "" : (TCH[state.key] || {}).name)
+    : state.key;
+  const suffix = byDay ? (opts.sections ? "My sections" : "All sections") : { section: "Class Program", teacher: viewOverride ? (opts.section ? "Class Program" : "My Weekly Program") : "Teaching Load", room: "Room Utilization" }[view];
+  const title = opts.section ? (SEC[opts.section] || {}).name : name;
+  $("boardTitle").innerHTML = title ? esc(title) + " &mdash; " + suffix : suffix;
+  const hint = canPlace ? (byDay ? " &middot; drag a subject card onto a section" : " &middot; drag a subject card onto the grid")
+    : editable && view === "section" && !(byDay ? secList.length : state.key) ? " &middot; add a section above to start placing classes"
+    : view === "section" && !viewOverride && entries.length ? " &middot; click a class to trace its teacher" : "";
+  $("boardNote").innerHTML = esc(DATA.school.sy) + " &middot; " + own.length + " class" + (own.length === 1 ? "" : "es") +
+    " &middot; " + hrs(minutesOf(own)) + (byDay ? " on " + esc(days.join(", ")) : " per week") +
+    (opts.mine ? " &middot; your classes are highlighted; the rest of the program is faded" : "") + hint;
+}
+
+// days as rows, time across; every section on the same rows, stacked where they overlap
+function drawGridT(entries, editable) {
+  const g = $("grid");
+  g.className = "hgrid";
+  const dayStart = DATA.day.start, dayEnd = DATA.day.end;
+  const W = (dayEnd - dayStart) / SLOT * SLOT_W;
+  const x = m => (m - dayStart) / SLOT * SLOT_W;
+  const canPlace = editable && DATA.sections.length > 0;
+  g.style.setProperty("--slot-w", SLOT_W + "px");
+  g.style.setProperty("--hour-w", (60 / SLOT * SLOT_W) + "px");
+  renderTray(editable);
+  $("secs").hidden = true;
+  let hours = "";
+  const firstH = Math.ceil(dayStart / 60), lastH = Math.floor(dayEnd / 60);
+  for (let h = firstH; h <= lastH; h++)
+    hours += `<div class="hr${h === firstH && h * 60 === dayStart ? " first" : ""}${h === lastH && h * 60 === dayEnd ? " last" : ""}" style="left:${x(h * 60)}px">${hourLabel(h)}</div>`;
+  const bands = DATA.breaks.map(b => {
+    const l = x(Math.max(b.start, dayStart)), w = x(Math.min(b.end, dayEnd)) - l;
+    return w > 0 ? `<div class="brk${w < 60 ? " narrow" : ""}" style="left:${l}px;width:${w}px"><span>${esc(b.label)}</span>${w >= 60 ? `<span class="t">${fmt(b.start)}&ndash;${fmt(b.end)}</span>` : ""}</div>` : "";
+  }).join("");
+  const rows = DATA.days.map(d => {
+    const mine = entries.filter(e => e.day === d);
+    const placed = layoutDay(mine);
+    const lanes = Math.max(1, ...placed.map(p => p.n));
+    const blocks = placed.map(({ e, col, n }) => {
+      const sec = SEC[e.section], sub = SUB[e.subject], t = TCH[e.teacher];
+      const l = x(Math.max(e.start, dayStart)), w = x(Math.min(e.end, dayEnd)) - l;
+      if (w <= 0) return "";
+      const meta = [sub ? esc(sub.short || sub.name) : `<i>no subject</i>`, t ? esc(surname(t.name)) : ""].filter(Boolean).join(" &middot; ");
+      return `<button type="button" class="blk${editable ? " editable" : ""}${w < 3 * SLOT_W ? " short" : ""}" data-id="${esc(e.id)}" data-teacher="${esc(e.teacher || "")}" data-sub="${esc(e.section)}"
+          style="--h:${sec.hue};left:${l}px;width:${w - 2}px;top:${2 + col * ROW_H}px;height:${ROW_H - 4}px"
+          title="${esc([sec.name, sub && sub.name, t && t.name, fmt(e.start) + "–" + fmt(e.end), e.room].filter(Boolean).join(" · "))}"${editable ? ' draggable="true"' : ""}>
+        <span class="c-sub">${esc(sec.name)}</span>
+        <span class="c-meta">${meta}</span>
+        <span class="c-time"><span class="when">${fmt(e.start)}&ndash;${fmt(e.end)}</span>${e.room ? ` <span class="room">${esc(e.room)}</span>` : ""}</span>
+        ${editable ? '<span class="rz" aria-hidden="true"></span><span class="rzt" aria-hidden="true"></span>' : ""}
+      </button>`;
+    }).join("");
+    return `<div class="hrow"><div class="hlabel">${esc(d)}</div>
+      <div class="lane day-col${canPlace ? " editable" : ""}" data-day="${esc(d)}" data-sec="" style="width:${W}px;height:${lanes * ROW_H + 2}px"><div class="ghost" hidden></div>${bands}${blocks}</div></div>`;
+  }).join("");
+  g.innerHTML = `<div class="hhead"><div class="hlabel">Day</div><div class="hscale" style="width:${W}px">${hours}</div></div>${rows}`;
+  bindGrid(g, editable, canPlace);
+  $("boardTitle").innerHTML = "Class Program &mdash; All sections";
+  $("boardNote").innerHTML = esc(DATA.school.sy) + " &middot; " + entries.length + " class" + (entries.length === 1 ? "" : "es") +
+    " &middot; " + hrs(minutesOf(entries)) + " per week" + (canPlace ? " &middot; drag a section card onto a day" : "");
+}
+
+function bindGrid(g, editable, canPlace) {
+  const dayStart = DATA.day.start, dayEnd = DATA.day.end;
+  const byId = Object.fromEntries(DATA.schedule.map(e => [e.id, e]));
+  const snapAt = (col, pos, offsetPx = 0, round = true) => {
+    const r = col.getBoundingClientRect();
+    const yy = pos - (TRANSPOSED ? r.left : r.top) - offsetPx;
+    const slots = round ? Math.round(yy / pxSlot()) : Math.floor(yy / pxSlot());
+    return Math.max(dayStart, Math.min(dayEnd - SLOT, dayStart + slots * SLOT));
+  };
+  let resizing = false;
+
+  g.querySelectorAll(".blk").forEach(b => {
+    const e = byId[b.dataset.id];
+    b.onclick = ev => {
+      ev.stopPropagation();
+      // a click only ever drops a copy that is being carried; otherwise it does nothing
+      if (carry) { const col = b.closest(".day-col"); if (col && canPlace) placeCarry(col.dataset.day, snapAt(col, axisOf(ev), carry.offsetPx), col.dataset.sec || null); return; }
+      focusSubject(b.dataset.sub);
+    };
+    b.ondblclick = ev => {
+      ev.stopPropagation(); ev.preventDefault();
+      if (editable && canPlace) startCarry(e, ev.clientX, ev.clientY, 0, b.getBoundingClientRect());
+    };
+    b.oncontextmenu = ev => {
+      if (!editable || carry) return;
+      ev.preventDefault(); ev.stopPropagation();
+      openEntryEditor(e);
+    };
+    if (!editable) return;
+    b.ondragstart = ev => {
+      if (resizing) { ev.preventDefault(); return; }
+      drag = { kind: "entry", id: e.id, offsetPx: axisOf(ev) - (TRANSPOSED ? b.getBoundingClientRect().left : b.getBoundingClientRect().top), dur: e.end - e.start, lastX: null, lastY: null };
+      ev.dataTransfer.setData("text/plain", JSON.stringify({ kind: "entry", id: e.id }));
+      ev.dataTransfer.effectAllowed = "move"; b.classList.add("dragging");
+    };
+    b.ondragend = () => {
+      const d = drag; drag = null;
+      b.classList.remove("dragging");
+      g.querySelectorAll(".ghost").forEach(x => x.hidden = true);
+      g.querySelectorAll(".day-col.drop").forEach(x => x.classList.remove("drop"));
+      setDragOut(false); restorePreview();
+      // released somewhere off the calendar: that deletes the class
+      if (d && d.kind === "entry" && d.lastX != null && !insideGrid(d.lastX, d.lastY)) {
+        const gone = DATA.schedule.find(x => x.id === d.id);
+        if (gone) deleteEntry(gone);
+      }
+    };
+    const rz = b.querySelector(".rz");
+    if (rz) rz.onpointerdown = ev => {
+      ev.preventDefault(); ev.stopPropagation();
+      resizing = true; b.draggable = false;
+      const start0 = axisOf(ev), origEnd = e.end;
+      let newEnd = origEnd, plan = null;
+      const move = mv => {
+        const delta = Math.round((axisOf(mv) - start0) / pxSlot()) * SLOT;
+        newEnd = Math.max(e.start + SLOT, Math.min(dayEnd, origEnd + delta));
+        setSpan(b, e.start, newEnd);
+        const when = b.querySelector(".when"); if (when) when.textContent = fmt(e.start) + "–" + fmt(newEnd);
+        plan = pushPlan(e.day, e.section, e.start, newEnd, e.id); previewPush(plan);
+      };
+      const up = () => {
+        document.removeEventListener("pointermove", move);
+        resizing = false; b.draggable = true; restorePreview();
+        if (newEnd !== e.end && !blockedTime(e.day, e.start, newEnd, e.subject, e.id, e.teacher) && !blockedBreak(e.start, newEnd) && !(TRANSPOSED && blockedSection(e.day, e.start, newEnd, e.section, e.id))) { applyPlan(plan); e.end = newEnd; save(); }
+        render();
+      };
+      document.addEventListener("pointermove", move);
+      document.addEventListener("pointerup", up, { once: true });
+    };
+    // top edge: change the start time, keep the end
+    const rzt = b.querySelector(".rzt");
+    if (rzt) rzt.onpointerdown = ev => {
+      ev.preventDefault(); ev.stopPropagation();
+      resizing = true; b.draggable = false;
+      const start0 = axisOf(ev), origStart = e.start;
+      let newStart = origStart, plan = null;
+      const move = mv => {
+        const delta = Math.round((axisOf(mv) - start0) / pxSlot()) * SLOT;
+        newStart = Math.min(e.end - SLOT, Math.max(dayStart, origStart + delta));
+        setSpan(b, newStart, e.end);
+        const when = b.querySelector(".when"); if (when) when.textContent = fmt(newStart) + "–" + fmt(e.end);
+        plan = pushPlan(e.day, e.section, newStart, e.end, e.id); previewPush(plan);
+      };
+      const up = () => {
+        document.removeEventListener("pointermove", move);
+        resizing = false; b.draggable = true; restorePreview();
+        if (newStart !== e.start && !blockedTime(e.day, newStart, e.end, e.subject, e.id, e.teacher) && !blockedBreak(newStart, e.end) && !(TRANSPOSED && blockedSection(e.day, newStart, e.end, e.section, e.id))) { applyPlan(plan); e.start = newStart; save(); }
+        render();
+      };
+      document.addEventListener("pointermove", move);
+      document.addEventListener("pointerup", up, { once: true });
+    };
+  });
+
+  // breaks keep the same time on every day and in every section: dragging one band moves it in all columns
+  if (editable) g.querySelectorAll(".brk.editable").forEach(band => {
+    const b = DATA.breaks.find(x => x.id === band.dataset.brk);
+    if (!b) return;
+    band.oncontextmenu = ev => { if (carry) return; ev.preventDefault(); ev.stopPropagation(); openBreakEditor(b); };
+    band.onpointerdown = ev => {
+      if (ev.button !== 0 || carry) return;
+      const edge = ev.target.classList.contains("rz") ? "end" : ev.target.classList.contains("rzt") ? "start" : "move";
+      ev.preventDefault(); ev.stopPropagation();
+      const yAt = m => (m - dayStart) / SLOT * SLOT_H;
+      const start0 = axisOf(ev), orig = { start: b.start, end: b.end }, len = b.end - b.start;
+      const bands = g.querySelectorAll(`.brk[data-brk="${CSS.escape(b.id)}"]`);
+      let next = { ...orig };
+      const move = mv => {
+        const delta = Math.round((axisOf(mv) - start0) / pxSlot()) * SLOT;
+        if (edge === "move") { const s = Math.max(dayStart, Math.min(dayEnd - len, orig.start + delta)); next = { start: s, end: s + len }; }
+        else if (edge === "end") next = { start: orig.start, end: Math.max(orig.start + SLOT, Math.min(dayEnd, orig.end + delta)) };
+        else next = { start: Math.min(orig.end - SLOT, Math.max(dayStart, orig.start + delta)), end: orig.end };
+        const bad = !!breakProblem(b.id, next.start, next.end);
+        bands.forEach(x => {
+          x.style.top = yAt(next.start) + "px"; x.style.height = (yAt(next.end) - yAt(next.start)) + "px";
+          x.classList.add("moving"); x.classList.toggle("bad", bad);
+          const t = x.querySelector(".t"); if (t) t.textContent = fmt(next.start) + "–" + fmt(next.end);
+        });
+      };
+      const up = () => {
+        document.removeEventListener("pointermove", move);
+        if (next.start === orig.start && next.end === orig.end) { bands.forEach(x => x.classList.remove("moving", "bad")); return; }
+        const problem = breakProblem(b.id, next.start, next.end);
+        if (problem) toast(problem);
+        else { b.start = next.start; b.end = next.end; save(); }
+        render();
+      };
+      document.addEventListener("pointermove", move);
+      document.addEventListener("pointerup", up, { once: true });
+    };
+  });
+
+  g.querySelectorAll(".day-col").forEach(col => {
+    const day = col.dataset.day, sec = col.dataset.sec || null, ghost = col.querySelector(".ghost");
+    col.onclick = ev => {
+      if (canPlace && carry) placeCarry(day, snapAt(col, axisOf(ev), carry.offsetPx), sec);
+      else if (state.focus) focusSubject(null);
+    };
+    if (!canPlace) return;
+    col.ondragover = ev => {
+      ev.preventDefault();
+      const d = drag || { kind: "card", offsetPx: 0, dur: DEFAULT_LEN };
+      ev.dataTransfer.dropEffect = d.kind === "entry" ? "move" : "copy";
+      const t = snapAt(col, axisOf(ev), d.offsetPx);
+      const end = Math.min(dayEnd, t + d.dur);
+      setSpan(ghost, t, end);
+      const subj = d.kind === "card" ? (CARD[d.id] || {}).subject : d.kind === "entry" ? (byId[d.id] || {}).subject : "";
+      const tch = d.kind === "card" ? (CARD[d.id] || {}).teacher : d.kind === "entry" ? (byId[d.id] || {}).teacher : "";
+      const exceptId = d.kind === "entry" ? d.id : null;
+      const secV = viewMode() === "section" ? sec : null;
+      const secOf = d.kind === "seccard" ? d.id : d.kind === "entry" ? (byId[d.id] || {}).section : secV;
+      const bad = !!overlapsBreak(t, end) || (!!subj && !!secV && (dayHas(secV, day, subj, exceptId) || !!subjectClash(day, t, end, subj, exceptId, tch)))
+        || (TRANSPOSED && !!secOf && !!sectionClash(day, t, end, secOf, exceptId));
+      ghost.classList.toggle("bad", bad);
+      if (secV && subj && !bad) previewPush(pushPlan(day, secV, t, end, exceptId)); else restorePreview();
+      ghost.hidden = false; col.classList.add("drop");
+    };
+    col.ondragleave = ev => { if (!col.contains(ev.relatedTarget)) { ghost.hidden = true; col.classList.remove("drop"); restorePreview(); } };
+    col.ondrop = ev => {
+      ev.preventDefault(); ghost.hidden = true; col.classList.remove("drop");
+      let d = drag;
+      if (!d) {
+        try { const j = JSON.parse(ev.dataTransfer.getData("text/plain")); d = { kind: j.kind, id: j.id, offsetPx: 0, dur: j.kind === "entry" && byId[j.id] ? byId[j.id].end - byId[j.id].start : DEFAULT_LEN }; }
+        catch (x) { return; }
+      }
+      let t = snapAt(col, axisOf(ev), d.offsetPx);
+      drag = null; setDragOut(false); restorePreview();
+      t = Math.max(dayStart, Math.min(dayEnd - d.dur, t));
+      const subj = d.kind === "card" ? (CARD[d.id] || {}).subject : (byId[d.id] || {}).subject;
+      const tch = d.kind === "card" ? (CARD[d.id] || {}).teacher : (byId[d.id] || {}).teacher;
+      const exceptId = d.kind === "entry" ? d.id : null;
+      const secV = viewMode() === "section" ? sec : null;
+      if (secV && subj && !dayHas(secV, day, subj, exceptId) && !subjectClash(day, t, t + d.dur, subj, exceptId, tch) && !overlapsBreak(t, t + d.dur)) applyPlan(pushPlan(day, secV, t, t + d.dur, exceptId));
+      if (d.kind === "card") { if (!placeCard(day, t, d.id, DEFAULT_LEN, sec)) keepHolding(d, ev.clientX, ev.clientY, null, true); }
+      else if (d.kind === "seccard") { if (!placeSectionCard(day, t, d.id)) keepHolding(d, ev.clientX, ev.clientY, null, true); }
+      else if (d.kind === "entry") moveEntry(d.id, day, t, sec);
+    };
+  });
+}
+
+// dragging a class off the calendar deletes it: track the pointer while an entry drag is in flight
+function insideGrid(x, y) {
+  const r = $("grid").getBoundingClientRect();
+  return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+}
+function setDragOut(on) {
+  document.body.classList.toggle("dragout", on);
+  $("trashHint").hidden = !on;
+  if (on) $("grid").querySelectorAll(".day-col.drop, .ghost:not([hidden])").forEach(x => { x.classList.remove("drop"); if (x.classList.contains("ghost")) x.hidden = true; });
+}
+document.addEventListener("dragover", ev => {
+  if (drag) { drag.px = ev.clientX; drag.py = ev.clientY; } // last place the pointer was seen, for a miss
+  if (!drag || drag.kind !== "entry") return;
+  const overGrid = !!(ev.target && ev.target.closest && ev.target.closest("#grid"));
+  // remember where the pointer last was; anything over the grid itself counts as inside
+  drag.lastX = overGrid ? null : ev.clientX; drag.lastY = ev.clientY;
+  const out = !overGrid && !insideGrid(ev.clientX, ev.clientY);
+  setDragOut(out);
+  if (out) { ev.preventDefault(); ev.dataTransfer.dropEffect = "move"; }
+});
+document.addEventListener("drop", ev => { if (drag && drag.kind === "entry" && !insideGrid(ev.clientX, ev.clientY)) ev.preventDefault(); });
+
+let carry = null; // a copy of a class stuck to the cursor: { tpl, dur, offsetPx, el }
+function startCarry(e, clientX, clientY, offsetPx, rect, from) {
+  endCarry();
+  const s = SUB[e.subject] || NO_SUB(e), t = TCH[e.teacher];
+  const dur = e.end - e.start;
+  const h = rect ? rect.height : dur / SLOT * SLOT_H - 2;
+  carry = { tpl: { section: e.section, subject: e.subject, teacher: e.teacher || "", room: e.room || "" }, dur, offsetPx: TRANSPOSED ? (rect ? rect.width : dur / SLOT * SLOT_W) / 2 : (h + 2) / 2, el: null,
+    card: (from && from.card) || null, seccard: (from && from.seccard) || null }; // set when it is a tray card being held
+  const el = document.createElement("div");
+  el.className = "carry" + wh(s) + (h < 3 * SLOT_H ? " short" : ""); el.style.setProperty("--h", s.hue);
+  // same size as the class it was lifted from
+  el.style.width = (rect ? rect.width : 160) + "px";
+  el.style.height = h + "px";
+  const when = from ? `${dur} min &middot; click a time` : `${fmt(e.start)}&ndash;${fmt(e.end)}${e.room ? " " + esc(e.room) : ""}`;
+  // a held section card is named after its section; everything else after its subject
+  const title = from && from.seccard && SEC[e.section] ? (SEC[e.section].name || e.section) : (s.short || s.name);
+  el.innerHTML = `<span class="c-sub">${esc(title)}</span>${t ? `<span class="c-meta">${esc(surname(t.name))}</span>` : ""}<span class="c-time">${when}</span>`;
+  document.body.appendChild(el); carry.el = el;
+  $("board").classList.add("carrying");
+  moveCarry(clientX, clientY);
+  document.addEventListener("pointermove", moveCarryEv);
+  document.addEventListener("keydown", carryKey);
+  document.addEventListener("contextmenu", carryCancelEv);
+}
+function moveCarryEv(ev) { moveCarry(ev.clientX, ev.clientY); }
+function moveCarry(x, y) {
+  if (!carry) return;
+  carry.el.style.left = x + "px"; carry.el.style.top = y + "px";
+  // preview the landing slot in whichever day column is under the cursor
+  const under = document.elementFromPoint(x, y);
+  const col = under && under.closest ? under.closest(".day-col") : null;
+  $("grid").querySelectorAll(".day-col").forEach(c => {
+    const ghost = c.querySelector(".ghost");
+    if (!ghost) return;
+    if (c !== col || !c.classList.contains("editable")) { ghost.hidden = true; return; }
+    const dayStart = DATA.day.start, dayEnd = DATA.day.end, r = c.getBoundingClientRect();
+    const yy = (TRANSPOSED ? x - r.left : y - r.top) - carry.offsetPx;
+    const t = Math.max(dayStart, Math.min(dayEnd - SLOT, dayStart + Math.round(yy / pxSlot()) * SLOT));
+    const end = Math.min(dayEnd, t + carry.dur);
+    setSpan(ghost, t, end);
+    const section = viewMode() === "section" && c.dataset.sec ? c.dataset.sec : (viewMode() === "section" && state.key && !TRANSPOSED ? state.key : carry.tpl.section);
+    const bad = !!overlapsBreak(t, end) || dayHas(section, c.dataset.day, carry.tpl.subject) || !!subjectClash(c.dataset.day, t, end, carry.tpl.subject, null, carry.tpl.teacher)
+      || (TRANSPOSED && !!sectionClash(c.dataset.day, t, end, section));
+    ghost.classList.toggle("bad", bad);
+    if (!bad) previewPush(pushPlan(c.dataset.day, section, t, end, null)); else restorePreview();
+    ghost.hidden = false;
+  });
+  if (!col) restorePreview();
+}
+function carryKey(ev) { if (ev.key === "Escape") { ev.preventDefault(); endCarry(); } }
+function carryCancelEv(ev) { ev.preventDefault(); endCarry(); }
+function endCarry() {
+  if (!carry) return;
+  carry.el.remove(); carry = null;
+  restorePreview();
+  $("board").classList.remove("carrying");
+  $("grid").querySelectorAll(".ghost").forEach(x => x.hidden = true);
+  document.removeEventListener("pointermove", moveCarryEv);
+  document.removeEventListener("keydown", carryKey);
+  document.removeEventListener("contextmenu", carryCancelEv);
+}
+function placeCarry(day, start, sectionArg) {
+  if (!carry) return;
+  const tpl = carry.tpl, dur = carry.dur;
+  start = Math.max(DATA.day.start, Math.min(DATA.day.end - dur, start));
+  if (carry.card || carry.seccard) {
+    // a tray card that is being held: place it like a drop would, and keep holding it if that spot refuses it
+    const ok = carry.card ? placeCard(day, start, carry.card, dur, sectionArg) : placeSectionCard(day, start, carry.seccard);
+    if (ok) endCarry();
+    return;
+  }
+  const section = (sectionArg && SEC[sectionArg]) ? sectionArg : (viewMode() === "section" && state.key && !TRANSPOSED ? state.key : tpl.section);
+  endCarry();
+  if (!(SUB[tpl.subject] || (TRANSPOSED && !tpl.subject)) || !SEC[section]) return;
+  if (blocked(section, day, tpl.subject)) return;
+  if (blockedTime(day, start, start + dur, tpl.subject, null, tpl.teacher)) return;
+  if (blockedBreak(start, start + dur)) return;
+  if (TRANSPOSED && blockedSection(day, start, start + dur, section)) return;
+  applyPlan(pushPlan(day, section, start, start + dur, null));
+  const room = section === tpl.section || (tpl.room && tpl.room !== (SEC[tpl.section] || {}).room) ? tpl.room : (SEC[section] || {}).room || "";
+  DATA.schedule.push({ id: uid("E", DATA.schedule), day, start, end: start + dur, section, subject: tpl.subject, teacher: tpl.teacher, room });
+  save(); render();
+}
+
+// A tray card released somewhere it cannot land (off the calendar, a full slot, a break) stays on the cursor
+// instead of vanishing back into the tray: click a time to place it, or press Esc / right-click to let go.
+// Releasing it back over the tray is taken as putting it back on purpose.
+function keepHolding(d, x, y, chipRect, quiet) {
+  if (!d) return;
+  if (!x && !y) { x = d.px || 0; y = d.py || 0; }
+  const under = document.elementFromPoint(x, y);
+  if (under && under.closest && under.closest("#tray")) return;
+  const rect = TRANSPOSED && chipRect ? { width: DEFAULT_LEN / SLOT * SLOT_W, height: chipRect.height } : null;
+  let label = "";
+  if (d.kind === "card") {
+    const c = CARD[d.id], s = c && SUB[c.subject], t = c && TCH[c.teacher];
+    if (!s) return;
+    label = (s.short || s.name) + (t ? " · " + t.name : "");
+    startCarry({ section: "", subject: c.subject, teacher: c.teacher || "", room: "", start: 0, end: DEFAULT_LEN }, x, y, 0, rect, { card: c.id });
+  } else if (d.kind === "seccard") {
+    const sec = SEC[d.id];
+    if (!sec) return;
+    label = sec.name || sec.id;
+    startCarry({ section: sec.id, subject: "", teacher: "", room: sec.room || "", start: 0, end: DEFAULT_LEN }, x, y, 0, rect, { seccard: sec.id });
+  } else return;
+  if (!quiet) toast(`Still holding ${label}. Click a time on the calendar to place it, or press Esc to put it back.`);
+}
+
+// one subject per section per day
+function dayHas(section, day, subject, exceptId) {
+  if (!subject || isFaculty(SUB[subject])) return false; // Faculty may come more than once a day
+  return DATA.schedule.some(e => e.section === section && e.day === day && e.subject === subject && e.id !== exceptId);
+}
+function blocked(section, day, subject, exceptId) {
+  if (!dayHas(section, day, subject, exceptId)) return false;
+  const s = SUB[subject], sec = SEC[section];
+  toast(`${s ? s.short || s.name : "That subject"} is already on ${day}${sec ? " for " + sec.name : ""}. One subject per day.`);
+  return true;
+}
+// When something lands on top of other classes of the same section and day, they give up the overlapped
+// time (a neighbour shrinks, down to 15 minutes). Only if that is impossible do they slide out of the way,
+// later first, earlier if there is no room below. Returns [{id,start,end}] or null (no room at all).
+function pushPlan(day, section, start, end, exceptId) {
+  const others = DATA.schedule.filter(e => e.day === day && e.section === section && e.id !== exceptId);
+  const dayStart = DATA.day.start, dayEnd = DATA.day.end;
+  const shrink = () => {
+    const moves = [];
+    for (const o of others) {
+      if (o.end <= start || o.start >= end) continue;              // no overlap
+      if (o.start >= start && o.end <= end) return null;           // swallowed whole: cannot shrink
+      let ns = o.start, ne = o.end;
+      if (o.start < start && o.end > end) {                        // straddles: keep the bigger side
+        if (start - o.start >= o.end - end) ne = start; else ns = end;
+      } else if (o.start < start) ne = start;                      // overlaps from above: cut its end
+      else ns = end;                                               // overlaps from below: cut its start
+      if (ne - ns < SLOT) return null;
+      moves.push({ id: o.id, start: ns, end: ne });
+    }
+    return moves;
+  };
+  const down = () => {
+    const moves = []; let limit = end;
+    for (const o of [...others].sort((a, b) => a.start - b.start)) {
+      if (o.end > start && o.start < limit) {
+        const ns = limit, ne = ns + (o.end - o.start);
+        if (ne > dayEnd) return null;
+        moves.push({ id: o.id, start: ns, end: ne }); limit = ne;
+      }
+    }
+    return moves;
+  };
+  const up = () => {
+    const moves = []; let limit = start;
+    for (const o of [...others].sort((a, b) => b.end - a.end)) {
+      if (o.start < end && o.end > limit) {
+        const ne = limit, ns = ne - (o.end - o.start);
+        if (ns < dayStart) return null;
+        moves.push({ id: o.id, start: ns, end: ne }); limit = ns;
+      }
+    }
+    return moves;
+  };
+  return shrink() || down() || up();
+}
+let pushedIds = [];
+function previewPush(plan) {
+  restorePreview();
+  if (!plan) return;
+  const dayStart = DATA.day.start, dayEnd = DATA.day.end;
+  for (const m of plan) {
+    const b = $("grid").querySelector(`.blk[data-id="${m.id}"]`);
+    if (!b) continue;
+    setSpan(b, m.start, m.end);
+    const when = b.querySelector(".when"); if (when) when.textContent = fmt(m.start) + "–" + fmt(m.end);
+    b.classList.add("pushed");
+    pushedIds.push(m.id);
+  }
+}
+function restorePreview() {
+  if (!pushedIds.length) return;
+  const dayStart = DATA.day.start, dayEnd = DATA.day.end;
+  for (const id of pushedIds) {
+    const e = DATA.schedule.find(x => x.id === id), b = $("grid").querySelector(`.blk[data-id="${id}"]`);
+    if (!e || !b) continue;
+    setSpan(b, e.start, e.end);
+    const when = b.querySelector(".when"); if (when) when.textContent = fmt(e.start) + "–" + fmt(e.end);
+    b.classList.remove("pushed");
+  }
+  pushedIds = [];
+}
+function applyPlan(plan) {
+  if (!plan) return;
+  for (const m of plan) { const e = DATA.schedule.find(x => x.id === m.id); if (e) { e.start = m.start; e.end = m.end; } }
+}
+// a section cannot be in two classes at the same time
+function sectionClash(day, start, end, section, exceptId) {
+  return DATA.schedule.find(e => e.id !== exceptId && e.day === day && e.section === section && e.start < end && e.end > start) || null;
+}
+function blockedSection(day, start, end, section, exceptId) {
+  const c = sectionClash(day, start, end, section, exceptId);
+  if (!c) return false;
+  const sec = SEC[section];
+  toast(`${sec ? sec.name : "That section"} already has a class ${fmt(c.start)}–${fmt(c.end)} on ${day}.`);
+  return true;
+}
+// classes keep clear of breaks
+function overlapsBreak(start, end) { return DATA.breaks.find(b => b.start < end && b.end > start) || null; }
+function blockedBreak(start, end) {
+  const b = overlapsBreak(start, end);
+  if (!b) return false;
+  toast(`That runs into ${b.label} (${fmt(b.start)}–${fmt(b.end)}).`);
+  return true;
+}
+/* ---------- what stops a class going here ----------
+   One teacher is in one place at a time: a teacher already teaching over this period blocks the new
+   class whatever subject either one is. A subject is free to run in several sections at once, as long
+   as a different teacher takes each — so two classes of one subject that both have no teacher yet still
+   count as the same teacher and clash. */
+function subjectClash(day, start, end, subject, exceptId, teacher) {
+  const over = e => e.id !== exceptId && e.day === day && e.start < end && e.end > start;
+  if (teacher) return DATA.schedule.find(e => over(e) && e.teacher === teacher) || null;
+  if (!subject || isFaculty(SUB[subject])) return null;   // Faculty with no teacher yet belongs to no one
+  return DATA.schedule.find(e => over(e) && e.subject === subject && !e.teacher) || null;
+}
+function blockedTime(day, start, end, subject, exceptId, teacher) {
+  const c = subjectClash(day, start, end, subject, exceptId, teacher);
+  if (!c) return false;
+  const sec = SEC[c.section], t = TCH[c.teacher], theirs = SUB[c.subject], s = SUB[subject];
+  const when = `${fmt(c.start)}–${fmt(c.end)} on ${DAY_NAMES[day] || day}${sec ? " in " + sec.name : ""}`;
+  toast(teacher && c.teacher === teacher
+    ? `${t ? t.name : "That teacher"} already takes ${theirs ? theirs.short || theirs.name : "a class"} ${when}. One teacher, one place at a time.`
+    : `${s ? s.short || s.name : "That subject"} already runs ${when} with no teacher set. Give one of them a teacher and they can share the period.`);
+  return true;
+}
+let toastTimer = null;
+function toast(msg) {
+  const t = $("toast");
+  t.textContent = msg; t.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.hidden = true; }, 2400);
+}
+// a message with an Undo button, for deletions
+function toastUndo(msg, undo) {
+  const t = $("toast");
+  t.innerHTML = `<span>${esc(msg)}</span><button type="button" class="tbtn" id="toastUndo">Undo</button>`;
+  t.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.hidden = true; }, 6000);
+  $("toastUndo").onclick = () => { t.hidden = true; clearTimeout(toastTimer); undo(); };
+}
+const describe = e => `${SUB[e.subject] ? SUB[e.subject].short || SUB[e.subject].name : "Class"} ${e.day} ${fmt(e.start)}–${fmt(e.end)}${SEC[e.section] ? " (" + SEC[e.section].name + ")" : ""}`;
+// wipe every subject (cards and classes go with them); teachers, sections and breaks stay; undoable for a moment
+function clearSubjects() {
+  const n = DATA.schedule.length;
+  if (!confirm(`Remove all ${DATA.subjects.length} subjects?${n ? ` This also removes the ${n} scheduled classes.` : ""}`)) return;
+  const snap = { subjects: DATA.subjects, cards: DATA.cards, schedule: DATA.schedule, cleared: DATA.cleared, subjectsCleared: DATA.subjectsCleared };
+  DATA.subjects = []; DATA.cards = []; DATA.schedule = [];
+  DATA.cleared = true; DATA.subjectsCleared = true;
+  state.paint = null; state.focus = null;
+  save(); render();
+  toastUndo(`Removed ${snap.subjects.length} subjects${n ? " and " + n + " classes" : ""}`, () => { Object.assign(DATA, snap); save(); render(); });
+}
+// bring back the starter subjects and give every teacher on the roster their card again
+function restoreSubjects() {
+  for (const x of [...DEFAULT_SUBJECTS, FACULTY]) if (!DATA.subjects.some(o => o.id === x.id)) DATA.subjects.push({ ...x });
+  const subIds = new Set(DATA.subjects.map(x => x.id));
+  for (const t of DATA.teachers) if (subIds.has(t.subject)) ensureCard(t.subject, t.id);
+  for (const x of DATA.subjects) if (!DATA.cards.some(c => c.subject === x.id)) ensureCard(x.id, "");
+  DATA.subjectsCleared = false;
+  save(); render();
+  toast(`Restored ${DATA.subjects.length} subjects and ${DATA.cards.length} cards.`);
+}
+// copy every class of one day onto other days (for one section, or all sections when sectionId is null);
+// classes that would break a rule on the target day are skipped; the whole copy can be undone
+function copyDay(source, targets, sectionId, replace) {
+  const before = JSON.parse(JSON.stringify(DATA.schedule));
+  const src = DATA.schedule.filter(e => e.day === source && (!sectionId || e.section === sectionId));
+  let copied = 0, skipped = 0;
+  for (const day of targets) {
+    if (day === source || !DATA.days.includes(day)) continue;
+    if (replace) DATA.schedule = DATA.schedule.filter(e => !(e.day === day && (!sectionId || e.section === sectionId)));
+    for (const e of src) {
+      const same = DATA.schedule.some(o => o.day === day && o.section === e.section && o.subject === e.subject && o.start === e.start && o.end === e.end);
+      if (same || dayHas(e.section, day, e.subject) || subjectClash(day, e.start, e.end, e.subject, null, e.teacher) || overlapsBreak(e.start, e.end)) { skipped++; continue; }
+      DATA.schedule.push({ ...e, id: uid("E", DATA.schedule), day });
+      copied++;
+    }
+  }
+  save(); render();
+  const where = targets.filter(d => d !== source).map(d => DAY_NAMES[d] || d).join(", ");
+  toastUndo(`Copied ${copied} class${copied === 1 ? "" : "es"} to ${where}${skipped ? `, skipped ${skipped} that would clash` : ""}`,
+    () => { DATA.schedule = before; save(); render(); });
+}
+function openCopyDay(source, sectionId) {
+  const dlg = $("dlg"), sec = sectionId ? SEC[sectionId] : null;
+  const count = d => DATA.schedule.filter(e => e.day === d && (!sec || e.section === sec.id)).length;
+  dlg.innerHTML = `<form id="dlgForm">
+    <div class="dlg-head">
+      <div class="board-title" id="dlgTitle">Copy a day${sec ? " for " + esc(sec.name) : " for all sections"}</div>
+      <div class="board-note" id="cdNote"></div>
+    </div>
+    <div class="dlg-body">
+      <div class="field"><label for="cdFrom">Copy from</label>
+        <select class="inp" id="cdFrom">${DATA.days.map(d => `<option value="${esc(d)}"${d === source ? " selected" : ""}>${esc(DAY_NAMES[d] || d)}</option>`).join("")}</select></div>
+      <div class="field"><label>Copy to</label>
+        <div class="checks" id="cdTo">${DATA.days.map(d => `<label class="chk"><input type="checkbox" value="${esc(d)}"${d === source ? " disabled" : ""}><span>${esc(DAY_NAMES[d] || d)}</span></label>`).join("")}</div>
+        <div class="dlg-picks"><button type="button" class="btn btn-sm" data-pick="week">Rest of the week</button>
+          <button type="button" class="btn btn-sm" data-pick="all">Every other day</button>
+          <button type="button" class="btn btn-sm" data-pick="none">None</button></div></div>
+      <label class="chk"><input type="checkbox" id="cdReplace"><span>Clear the target days first. Otherwise classes are added and anything that would clash is skipped.</span></label>
+    </div>
+    <div class="dlg-foot">
+      <span class="spacer"></span>
+      <button type="button" class="btn" id="dlgCancel">Cancel</button>
+      <button type="submit" class="btn btn-primary">Copy</button>
+    </div></form>`;
+  // the rest of the school week is ticked to begin with: that is what a master day is usually copied onto
+  const pick = kind => {
+    const f = $("cdFrom").value, week = schoolDays(DATA);
+    $("cdTo").querySelectorAll("input").forEach(i => {
+      i.checked = i.value !== f && (kind === "all" || (kind === "week" && week.includes(i.value)));
+    });
+  };
+  const refresh = keep => {
+    const f = $("cdFrom").value, n = count(f);
+    $("cdNote").textContent = `${n} class${n === 1 ? "" : "es"} on ${DAY_NAMES[f] || f}${sec ? "" : " across all sections"}`;
+    $("cdTo").querySelectorAll("input").forEach(i => { i.disabled = i.value === f; if (i.disabled) i.checked = false; });
+    if (!keep) pick("week");
+  };
+  refresh();
+  $("cdFrom").onchange = () => refresh();
+  dlg.querySelectorAll("[data-pick]").forEach(b => b.onclick = () => { pick(b.dataset.pick); refresh(true); });
+  $("dlgCancel").onclick = () => dlg.close();
+  $("dlgForm").onsubmit = ev => {
+    ev.preventDefault();
+    const targets = [...$("cdTo").querySelectorAll("input:checked")].map(i => i.value);
+    if (!targets.length) { toast("Tick at least one day to copy to."); return; }
+    const from = $("cdFrom").value, replace = $("cdReplace").checked;
+    dlg.close();
+    copyDay(from, targets, sec ? sec.id : null, replace);
+  };
+  dlg.showModal();
+}
+function deleteEntry(e) {
+  const i = DATA.schedule.indexOf(e);
+  if (i < 0) return;
+  DATA.schedule.splice(i, 1); save(); render();
+  toastUndo(`Deleted ${describe(e)}`, () => { DATA.schedule.push(e); save(); render(); });
+}
+
+function placeCard(day, start, cardId, dur = DEFAULT_LEN, section) {
+  const c = CARD[cardId];
+  if (!c || !SUB[c.subject]) return;
+  const end = Math.min(DATA.day.end, start + dur);
+  const sec = section || (viewMode() === "section" ? state.key : "");
+  if (viewMode() !== "section" || !sec || !SEC[sec]) { openEntryEditor(null, { day, start, end, subject: c.subject, teacher: c.teacher }); return true; }
+  if (blocked(sec, day, c.subject)) return false;
+  if (blockedTime(day, start, end, c.subject, null, c.teacher)) return false;
+  if (blockedBreak(start, end)) return false;
+  DATA.schedule.push({ id: uid("E", DATA.schedule), day, start, end, section: sec, subject: c.subject,
+    teacher: c.teacher || "", room: (SEC[sec] || {}).room || "" });
+  save(); render();
+  return true;
+}
+function placeSectionCard(day, start, secId) {
+  const sec = SEC[secId];
+  if (!sec) return;
+  const end = Math.min(DATA.day.end, start + DEFAULT_LEN);
+  if (blockedBreak(start, end)) return false;
+  if (blockedSection(day, start, end, secId)) return false;
+  DATA.schedule.push({ id: uid("E", DATA.schedule), day, start, end, section: secId, subject: "", teacher: "", room: sec.room || "" });
+  save(); render();
+  return true;
+}
+function repaintEntry(e, c) {
+  if (blocked(e.section, e.day, c.subject, e.id)) return;
+  if (blockedTime(e.day, e.start, e.end, c.subject, e.id, c.teacher)) return;
+  e.subject = c.subject;
+  e.teacher = c.teacher || "";
+  save(); render();
+}
+function moveEntry(id, day, start, section) {
+  const e = DATA.schedule.find(x => x.id === id);
+  if (!e) return;
+  const sec = section && SEC[section] ? section : e.section;
+  const dur = e.end - e.start;
+  start = Math.max(DATA.day.start, Math.min(DATA.day.end - dur, start));
+  if (e.day === day && e.start === start && sec === e.section) return;
+  if (blocked(sec, day, e.subject, e.id)) return;
+  if (blockedTime(day, start, start + dur, e.subject, e.id, e.teacher)) return;
+  if (blockedBreak(start, start + dur)) return;
+  if (TRANSPOSED && blockedSection(day, start, start + dur, sec, e.id)) return;
+  if (sec !== e.section) {
+    // moved to another section: follow that section's home room unless a special room was chosen
+    if (!e.room || e.room === (SEC[e.section] || {}).room) e.room = (SEC[sec] || {}).room || "";
+    e.section = sec;
+  }
+  e.day = day; e.start = start; e.end = start + dur;
+  save(); render();
+}
+
+function focusSubject(subId) {
+  const g = $("grid");
+  const next = subId && state.focus !== subId ? subId : null;
+  state.focus = next;
+  g.classList.toggle("focusing", !!next);
+  g.querySelectorAll(".blk").forEach(c => c.classList.toggle("hit", !!next && c.dataset.sub === next));
+}
+function focusTeacher(tid) {
+  const g = $("grid");
+  const next = state.focus === tid ? null : tid;
+  state.focus = next;
+  g.classList.toggle("focusing", !!next);
+  g.querySelectorAll(".blk").forEach(c => c.classList.toggle("hit", !!next && c.dataset.teacher === next));
+}
+
+function renderLegend() {
+  if (!DATA.subjects.length) {
+    $("legend").innerHTML = `<span class="t-sub">Subjects appear here, with their colors, once the calendar has some.</span>`;
+    return;
+  }
+  const item = s => `<span class="lg${wh(s)}" style="--h:${s.hue}"><i></i>${esc(s.name || s.short || "Untitled")}${
+    s.periods !== "" && s.periods != null ? `<em>${esc(s.periods)}/wk</em>` : ""}</span>`;
+  // the learning areas run first, then each special program behind its own label
+  const bands = [...new Set(DATA.subjects.map(s => s.group || ""))].sort((a, b) => (a ? 1 : 0) - (b ? 1 : 0) || a.localeCompare(b));
+  $("legend").innerHTML = bands.map(name =>
+    (name ? `<span class="lg-band">${esc(name)}</span>` : "") +
+    DATA.subjects.filter(s => (s.group || "") === name).map(item).join("")).join("");
+}
+
+/* ---------- section cards: click to switch, double-click to edit ---------- */
+function renderSectionCards(show) {
+  const box = $("secs");
+  box.hidden = !show;
+  if (!show) return;
+  if (dayMode()) {
+    const perDay = d => DATA.schedule.filter(e => e.day === d).length;
+    const on = selDays();
+    box.innerHTML = DATA.days.map(d => `<button type="button" class="scard plain" data-day="${esc(d)}" aria-pressed="${on.includes(d)}" title="Show or hide ${esc(DAY_NAMES[d] || d)}">
+        <span>${esc(DAY_NAMES[d] || d)}</span><span class="sc-m">${perDay(d) ? perDay(d) + " class" + (perDay(d) === 1 ? "" : "es") : "empty"}</span></button>`).join("") +
+      `<button type="button" class="scard add" id="copyDayBtn" title="Copy every section's classes from one day onto other days">&#10697; Copy day to&hellip;</button>
+      <button type="button" class="scard add" id="secAdd">+ New section</button>
+      <span class="secs-hint">Days. Fill one day &mdash; every section side by side &mdash; then apply it to the rest of the week from the bar above.
+        Click a day to show or hide it; right-click a day header on the calendar to copy just that one.</span>`;
+    $("copyDayBtn").onclick = () => openCopyDay(selDays()[0], null);
+    box.querySelectorAll(".scard[data-day]").forEach(b => b.onclick = () => { toggleDay(b.dataset.day); render(); });
+    $("secAdd").onclick = () => openSectionEditor(null);
+    return;
+  }
+  const count = id => DATA.schedule.filter(e => e.section === id).length;
+  box.innerHTML = DATA.sections.map(sec => {
+    const n = count(sec.id);
+    const meta = [sec.grade !== "" && sec.grade != null ? "Grade " + esc(sec.grade) : "", sec.room ? esc(sec.room) : "",
+      n ? n + " class" + (n === 1 ? "" : "es") : "empty"].filter(Boolean).join(" &middot; ");
+    const adv = TCH[sec.adviser];
+    return `<button type="button" class="scard" data-sec="${esc(sec.id)}" style="--h:${sec.hue}" aria-pressed="${state.key === sec.id}" title="Show this section. Double-click to rename, recolor or remove.">
+      <span>${esc(sec.name || sec.id)}</span><span class="sc-m">${meta}</span><span class="sc-a">${adv ? "Adviser: " + esc(adv.name) : "No adviser yet"}</span></button>`;
+  }).join("") + `<button type="button" class="scard add" id="secAdd">+ New section</button>
+    <span class="secs-hint">Sections. Click one to see and fill its program; double-click to rename it, set its room, adviser or color, or remove it.</span>`;
+  box.querySelectorAll(".scard[data-sec]").forEach(b => {
+    b.onclick = () => { if (state.key !== b.dataset.sec) { state.key = b.dataset.sec; render(); } };
+    b.ondblclick = () => openSectionEditor(SEC[b.dataset.sec]);
+  });
+  $("secAdd").onclick = () => openSectionEditor(null);
+}
+
+/* ---------- subject tray: drag or click-to-place ---------- */
+function renderTray(show) {
+  const tray = $("tray"), board = $("board");
+  if (show && state.paint && !CARD[state.paint]) state.paint = null;
+  tray.hidden = !show;
+  board.classList.toggle("editing", show);
+  board.classList.toggle("painting", show && !!state.paint);
+  if (!show) return;
+  const chip = c => {
+    const s = SUB[c.subject], t = TCH[c.teacher];
+    return `<button type="button" class="chip${wh(s)}" draggable="true" data-card="${esc(c.id)}" style="--h:${s.hue}" aria-pressed="${state.paint === c.id}"
+      title="Drag onto the calendar. Double-click to edit."><i></i><span class="ch"><span class="ch-s">${esc(s.short || s.name || "Untitled")}</span>${t
+        ? `<span class="ch-t">${esc(t.name)}</span>` : `<span class="ch-t none">no teacher yet</span>`}</span></button>`;
+  };
+  // subjects across the top, one column each, that subject's teachers stacked underneath
+  const groups = DATA.subjects.map(s => ({ s, mine: DATA.cards.filter(c => c.subject === s.id) })).filter(g => g.mine.length);
+  // the learning areas first, then anything that belongs to a program of its own, tagged as such
+  const colOf = ({ s, mine }) => `<div class="tray-col${s.group ? " sp" : ""}">
+    <span class="rl${wh(s)}" style="--h:${s.hue}"${s.group ? ` title="${esc(s.group)}"` : ""}>${esc(s.short || s.name)}</span>${mine.map(chip).join("")}</div>`;
+  /* the cards are banded by the program a subject belongs to: the learning areas first, then each
+     special program in its own block, so a program's cards are never mixed in with the rest */
+  const bandOf = g => g.s.group || "";
+  const bandNames = [...new Set(groups.map(bandOf))].sort((a, b) => (a ? 1 : 0) - (b ? 1 : 0) || a.localeCompare(b));
+  const last = g => isFaculty(g.s) ? 1 : 0;                   // Faculty sits at the end of its band
+  const cols = bandNames.map(name => {
+    const mine = groups.filter(g => bandOf(g) === name).sort((a, b) => last(a) - last(b));
+    return `<div class="tray-group${name ? " sp" : ""}" style="--n:${mine.length}">
+      <span class="tray-gl">${esc(name || "Learning areas")}</span>
+      <div class="tray-grid">${mine.map(colOf).join("")}</div>
+    </div>`;
+  }).join("");
+  const gestures = `<div class="gestures" aria-label="How to use the calendar">
+      <span class="g"><i>&#8681;</i><b>Drag</b> a card onto the grid to add</span>
+      <span class="g"><i>&#8596;</i><b>Drag</b> a class to move it</span>
+      <span class="g"><i>&#10005;</i><b>Drag off</b> the grid to delete</span>
+      <span class="g"><i>&#8597;</i><b>Pull</b> an edge to resize</span>
+      <span class="g"><i>&#10697;</i><b>Double-click</b> to copy</span>
+      <span class="g"><i>&#9776;</i><b>Right-click</b> to edit</span>
+      <span class="g"><i>&#10022;</i><b>Click</b> to highlight a subject</span>
+      <span class="g"><i>&#10697;</i><b>Right-click a day header</b> to copy that day</span>
+      <span class="g"><i>&#8597;</i><b>Drag a break</b> to move it, pull its edge to change how long, right-click to edit</span>
+    </div>`;
+  const open = state.trayOpen;
+  if (TRANSPOSED) {
+    tray.classList.add("sections");
+    const secChips = DATA.sections.map(sec => { const adv = TCH[sec.adviser];
+      return `<button type="button" class="chip" draggable="true" data-seccard="${esc(sec.id)}" style="--h:${sec.hue}" title="Drag onto a day. Double-click to edit the section.">
+        <i></i><span class="ch"><span class="ch-s">${esc(sec.name || sec.id)}</span><span class="ch-t">${[sec.room ? esc(sec.room) : "", adv ? esc(adv.name) : ""].filter(Boolean).join(" &middot; ") || "&nbsp;"}</span></span></button>`; }).join("");
+    tray.innerHTML = `${state.trayOpen ? (secChips || `<span class="t-sub">No sections yet.</span>`) : ""}
+      <div class="tray-tools">
+        <button type="button" class="btn btn-sm" id="trayToggle" aria-expanded="${state.trayOpen}">${state.trayOpen ? "&#9650; Hide sections" : "&#9660; Show sections"}</button>
+        <span class="tray-count">${DATA.sections.length} section${DATA.sections.length === 1 ? "" : "s"}${state.trayOpen ? "" : " hidden"}</span>
+      </div>
+      <button type="button" class="btn btn-sm" id="secAddTray">+ New section</button>
+      <div class="gestures" aria-label="How to use the calendar">
+        <span class="g"><i>&#8681;</i><b>Drag</b> a section onto a day to add a class</span>
+        <span class="g"><i>&#8596;</i><b>Drag</b> a class to move it</span>
+        <span class="g"><i>&#10005;</i><b>Drag off</b> the grid to delete</span>
+        <span class="g"><i>&#8597;</i><b>Pull</b> an end to resize</span>
+        <span class="g"><i>&#10697;</i><b>Double-click</b> to copy</span>
+        <span class="g"><i>&#9776;</i><b>Right-click</b> to set the subject, teacher or room</span>
+        <span class="g"><i>&#10022;</i><b>Click</b> to highlight a section</span>
+      </div>`;
+    tray.querySelectorAll(".chip").forEach(ch => {
+      const id = ch.dataset.seccard;
+      ch.ondblclick = () => openSectionEditor(SEC[id]);
+      ch.ondragstart = ev => { endCarry(); drag = { kind: "seccard", id, offsetPx: 0, dur: DEFAULT_LEN }; ev.dataTransfer.setData("text/plain", JSON.stringify({ kind: "seccard", id })); ev.dataTransfer.effectAllowed = "copy"; ch.classList.add("dragging"); };
+      ch.ondragend = ev => {
+        const d = drag; drag = null;
+        ch.classList.remove("dragging"); $("grid").querySelectorAll(".ghost").forEach(x => x.hidden = true); restorePreview();
+        // released with no drop taken (off the calendar, outside the window): keep it on the cursor
+        if (d && ev.dataTransfer.dropEffect === "none") keepHolding(d, ev.clientX, ev.clientY, ch.getBoundingClientRect());
+      };
+    });
+    $("secAddTray").onclick = () => openSectionEditor(null);
+    $("trayToggle").onclick = () => { state.trayOpen = !state.trayOpen; try { localStorage.setItem(STORE + ".tray", state.trayOpen ? "open" : "closed"); } catch (e) {} renderTray(true); };
+    return;
+  }
+  const empty = `<span class="t-sub">No subject cards. Add one on the right, or</span> <button type="button" class="btn btn-sm" id="restoreSubjects">Restore the starter subjects</button>`;
+  tray.innerHTML = `${open ? (groups.length ? `<div class="tray-scroll">${cols}</div>` : empty) : ""}
+    <div class="tray-tools">
+      <button type="button" class="btn btn-sm" id="trayToggle" aria-expanded="${open}">${open ? "&#9650; Hide cards" : "&#9660; Show cards"}</button>
+      <span class="tray-count">${DATA.cards.length} card${DATA.cards.length === 1 ? "" : "s"}${open ? "" : " hidden"}</span>
+      <button type="button" class="btn btn-sm" id="addBreak" title="Add a recess, lunch or other break to every day">+ Add break</button>
+      ${DATA.subjects.length ? `<button type="button" class="btn btn-sm btn-danger" id="clearSubjects" title="Remove every subject, its cards and all scheduled classes">Remove all subjects</button>` : ""}
+    </div>
+    <form class="tray-add" id="trayAdd"${open ? "" : " hidden"}>
+      <input class="inp" id="trayName" list="traySubs" placeholder="Subject" autocomplete="off" aria-label="Subject" required>
+      <datalist id="traySubs">${DATA.subjects.map(x => `<option value="${esc(x.name || x.short)}">`).join("")}</datalist>
+      <input class="inp" id="trayTeacher" list="trayTchs" placeholder="Teacher" autocomplete="off" aria-label="Teacher">
+      <datalist id="trayTchs">${DATA.teachers.map(x => `<option value="${esc(x.name)}">`).join("")}</datalist>
+      <button type="submit" class="btn btn-sm">+ Add card</button></form>
+    ${gestures}`;
+  $("addBreak").onclick = () => openBreakEditor(null);
+  if ($("clearSubjects")) $("clearSubjects").onclick = clearSubjects;
+  if ($("restoreSubjects")) $("restoreSubjects").onclick = restoreSubjects;
+  $("trayToggle").onclick = () => {
+    state.trayOpen = !state.trayOpen;
+    try { localStorage.setItem(STORE + ".tray", state.trayOpen ? "open" : "closed"); } catch (e) {}
+    renderTray(true);
+  };
+  tray.querySelectorAll(".chip").forEach(ch => {
+    const id = ch.dataset.card;
+    ch.ondblclick = () => openCardEditor(CARD[id]);
+    ch.ondragstart = ev => {
+      endCarry();
+      drag = { kind: "card", id, offsetPx: 0, dur: DEFAULT_LEN };
+      ev.dataTransfer.setData("text/plain", JSON.stringify({ kind: "card", id }));
+      ev.dataTransfer.effectAllowed = "copy"; ch.classList.add("dragging");
+    };
+    ch.ondragend = ev => {
+      const d = drag; drag = null;
+      ch.classList.remove("dragging"); $("grid").querySelectorAll(".ghost").forEach(x => x.hidden = true); restorePreview();
+      // released with no drop taken (off the calendar, outside the window): keep it on the cursor
+      if (d && ev.dataTransfer.dropEffect === "none") keepHolding(d, ev.clientX, ev.clientY, ch.getBoundingClientRect());
+    };
+  });
+  $("trayAdd").onsubmit = ev => {
+    ev.preventDefault();
+    const name = $("trayName").value.trim(), tname = $("trayTeacher").value.trim();
+    if (!name) return;
+    const sub = ensureSubject(name);
+    const tch = tname ? ensureTeacher(tname, sub.id) : null;
+    const before = DATA.cards.length;
+    const card = ensureCard(sub.id, tch ? tch.id : "");
+    save(); render();
+    if (DATA.cards.length === before) $("trayName").focus();
+  };
+}
+const cardLabel = c => { const s = SUB[c.subject], t = TCH[c.teacher]; return esc(s.short || s.name) + (t ? " &middot; " + esc(t.name) : ""); };
+const trayHint = () => state.paint && CARD[state.paint]
+  ? `Placing <b>${cardLabel(CARD[state.paint])}</b>: click a time on the calendar to add a ${DEFAULT_LEN}-minute class there. Press Esc or click the card again to stop.`
+  : "Each card is a subject with its teacher: drag one onto the calendar. On the calendar, click a class to light up that subject in every column; drag a class to move it (a class in the way gives up its time to it; drag it off the calendar to delete it), pull its top or bottom edge to change its start or end, double-click it to pick up a copy and click where it goes, or right-click it to change its time, teacher or room. Double-click a card to set its teacher, rename or recolor it.";
+function setPaint(id) {
+  state.paint = id && CARD[id] ? id : null;
+  $("board").classList.toggle("painting", !!state.paint);
+  $("tray").querySelectorAll(".chip").forEach(ch => ch.setAttribute("aria-pressed", ch.dataset.card === state.paint));
+  const hint = $("tray").querySelector(".tray-hint");
+  if (hint) hint.innerHTML = trayHint();
+}
+document.addEventListener("keydown", ev => {
+  if (ev.key === "Escape" && state.paint && !$("dlg").open) setPaint(null);
+});
+
+/* ---------- dialogs ---------- */
+function openForm(spec) {
+  const dlg = $("dlg");
+  const f = spec.fields.filter(Boolean);
+  const control = x => {
+    if (x.type === "hidden") return `<input type="hidden" id="${x.id}" value="${esc(x.value)}">`;
+    if (x.type === "static") return `<div class="t-name">${esc(x.value)}</div><input type="hidden" id="${x.id}" value="${esc(x.key ?? x.value)}">`;
+    if (x.type === "select")
+      return `<select class="inp" id="${x.id}"${x.required ? " required" : ""}>${x.options.map(o =>
+        `<option value="${esc(o[0])}"${String(o[0]) === String(x.value ?? "") ? " selected" : ""}>${esc(o[1])}</option>`).join("")}</select>`;
+    return `<input class="inp${x.mono ? " mono" : ""}" id="${x.id}" type="${x.type || "text"}" value="${esc(x.value ?? "")}" placeholder="${esc(x.ph || "")}"${x.required ? " required" : ""}${x.step ? ` step="${x.step}"` : ""}${x.list ? ` list="${x.id}-list" autocomplete="off"` : ""}>` +
+      (x.list ? `<datalist id="${x.id}-list">${x.list.map(o => `<option value="${esc(o)}">`).join("")}</datalist>` : "");
+  };
+  const fieldHtml = x => x.type === "hidden" ? control(x)
+    : `<div class="field"><label for="${x.id}">${x.label}</label>${control(x)}${x.hint ? `<div class="field-hint">${x.hint}</div>` : ""}</div>`;
+  // fields sharing a `row` key sit side by side
+  const html = []; const seen = new Set();
+  for (const x of f) {
+    if (x.row) {
+      if (seen.has(x.row)) continue;
+      seen.add(x.row);
+      const group = f.filter(o => o.row === x.row);
+      html.push(`<div class="field-row${group.length === 3 ? " three" : ""}">${group.map(fieldHtml).join("")}</div>`);
+    } else html.push(fieldHtml(x));
+  }
+  dlg.innerHTML = `<form id="dlgForm">
+    <div class="dlg-head"><div class="board-title" id="dlgTitle">${spec.title}</div>${spec.sub ? `<div class="board-note mono">${spec.sub}</div>` : ""}</div>
+    <div class="dlg-body">${spec.warn ? `<div class="pill pill-warn">${spec.warn}</div>` : ""}${html.join("")}</div>
+    <div class="dlg-foot">
+      ${spec.remove ? `<button type="button" class="btn btn-danger" id="dlgRemove">${spec.removeLabel || "Remove"}</button>` : ""}
+      <span class="spacer"></span>
+      <button type="button" class="btn" id="dlgCancel">Cancel</button>
+      <button type="submit" class="btn btn-primary">${spec.saveLabel || "Save"}</button>
+    </div></form>`;
+  const els = Object.fromEntries(f.map(x => [x.id, $(x.id)]));
+  const values = () => Object.fromEntries(f.map(x => [x.id, (els[x.id].value || "").trim()]));
+  f.forEach(x => { if (x.onchange) els[x.id].onchange = () => x.onchange(els, values()); });
+  $("dlgCancel").onclick = () => dlg.close();
+  if (spec.remove) $("dlgRemove").onclick = () => { if (spec.remove(values()) !== false) dlg.close(); };
+  $("dlgForm").onsubmit = ev => { ev.preventDefault(); if (spec.save(values(), els) !== false) dlg.close(); };
+  dlg.showModal();
+  const editable = f.filter(x => x.type !== "hidden" && x.type !== "static");
+  const first = editable.find(x => !x.value && x.value !== 0) || editable[0];
+  if (first) els[first.id].focus();
+}
+
+/* ---------- breaks: add, retime, rename or remove ---------- */
+// a break runs on every day for every section, so it may not cover any class, run into another break or leave the school day
+function breakProblem(id, start, end) {
+  if (end - start < SLOT) return "A break is at least 15 minutes.";
+  if (start < DATA.day.start || end > DATA.day.end) return `Breaks stay inside the school day (${fmt(DATA.day.start)}–${fmt(DATA.day.end)}).`;
+  const other = DATA.breaks.find(x => x.id !== id && x.start < end && x.end > start);
+  if (other) return `That runs into ${other.label} (${fmt(other.start)}–${fmt(other.end)}).`;
+  const c = DATA.schedule.find(e => e.start < end && e.end > start);
+  if (c) return `${describe(c)} is at that time. Move the class first.`;
+  return "";
+}
+// where a new break fits: the first free quarter hour of the school day
+function firstFreeBreakStart() {
+  for (let t = DATA.day.start; t + SLOT <= DATA.day.end; t += SLOT) if (!breakProblem(null, t, t + SLOT)) return t;
+  return DATA.day.start;
+}
+function openBreakEditor(b) {
+  const isNew = !b;
+  const start0 = isNew ? firstFreeBreakStart() : b.start;
+  const cur = b || { label: "Recess", start: start0, end: Math.min(DATA.day.end, start0 + SLOT) };
+  openForm({
+    title: isNew ? "New break" : esc(b.label),
+    sub: `${isNew ? "" : fmt(b.start) + "&ndash;" + fmt(b.end) + " &middot; "}the same time every day, for every section`,
+    fields: [
+      { id: "bLabel", label: "Name", value: cur.label, required: true, ph: "Recess", list: ["Recess", "Lunch", "Break", "Flag ceremony", "Homeroom"] },
+      { id: "bStart", label: "Starts", type: "time", value: hhmm(cur.start), step: 300, required: true, row: "when", mono: true },
+      { id: "bEnd", label: "Ends", type: "time", value: hhmm(cur.end), step: 300, required: true, row: "when", mono: true },
+    ],
+    remove: isNew ? null : () => {
+      const i = DATA.breaks.indexOf(b);
+      if (i < 0) return;
+      DATA.breaks.splice(i, 1); save(); render();
+      toastUndo(`Removed ${b.label}`, () => { DATA.breaks.splice(Math.min(i, DATA.breaks.length), 0, b); save(); render(); });
+    },
+    save: (vals, els) => {
+      const start = fromHHMM(vals.bStart), end = fromHHMM(vals.bEnd);
+      if (!vals.bLabel || start == null || end == null) return false;
+      const problem = end <= start ? "The break has to end after it starts." : breakProblem(isNew ? null : b.id, start, end);
+      if (problem) { els.bEnd.setCustomValidity(problem); els.bEnd.reportValidity(); els.bEnd.setCustomValidity(""); return false; }
+      if (isNew) DATA.breaks.push({ id: uid("B", DATA.breaks), label: vals.bLabel, start, end });
+      else Object.assign(b, { label: vals.bLabel, start, end });
+      DATA.breaks.sort((x, z) => x.start - z.start);
+      save(); render();
+    },
+  });
+}
+
+function openEntryEditor(existing, preset = {}) {
+  const v = viewMode();
+  // an existing class keeps its own section; a new one belongs to the viewed section (week) or the first section
+  const secId = existing ? existing.section : preset.section || (v === "section" && state.key && !TRANSPOSED ? state.key : (DATA.sections[0] || {}).id || "");
+  const pinSection = v === "section" && !dayMode() && !TRANSPOSED;
+  const start0 = preset.start ?? DATA.day.start;
+  const cur = existing || {
+    day: preset.day || DATA.days[0], start: start0, end: preset.end ?? Math.min(DATA.day.end, start0 + DEFAULT_LEN),
+    section: secId, subject: preset.subject || "", teacher: v === "teacher" ? state.key : (preset.teacher || ""),
+    room: v === "room" ? state.key : (SEC[secId] || {}).room || "",
+  };
+  const subjName = id => SUB[id] ? SUB[id].name || SUB[id].short : "";
+  const tchName = id => TCH[id] ? TCH[id].name : "";
+  openForm({
+    title: existing ? esc(subjName(existing.subject) || (SEC[existing.section] || {}).name || "Class") : "New class",
+    sub: `${esc(cur.day)} &middot; ${fmt(cur.start)}&ndash;${fmt(cur.end)}`,
+    fields: [
+      { id: "fDay", label: "Day", type: "select", value: cur.day, options: DATA.days.map(d => [d, d]), row: "when" },
+      { id: "fStart", label: "Start", type: "time", value: hhmm(cur.start), step: 300, required: true, row: "when", mono: true },
+      { id: "fEnd", label: "End", type: "time", value: hhmm(cur.end), step: 300, required: true, row: "when", mono: true },
+      pinSection
+        ? { id: "fSec", label: "Section", type: "static", value: (SEC[secId] || {}).name || secId, key: secId }
+        : { id: "fSec", label: "Section", type: "select", value: cur.section, required: true,
+            options: DATA.sections.map(s => [s.id, s.name || s.id]),
+            onchange: els => { if (!els.fRoom.value && SEC[els.fSec.value]) els.fRoom.value = SEC[els.fSec.value].room || ""; } },
+      { id: "fSub", label: "Subject", value: subjName(cur.subject), required: !TRANSPOSED, ph: TRANSPOSED ? "optional" : "e.g. Mathematics",
+        list: DATA.subjects.map(s => s.name || s.short).filter(Boolean),
+        onchange: els => {
+          if (els.fTch.type === "hidden" || els.fTch.value) return;
+          const s = findSubject(els.fSub.value);
+          if (!s) return;
+          const m = DATA.teachers.filter(t => t.subject === s.id);
+          if (m.length === 1) els.fTch.value = m[0].name;
+        } },
+      v === "teacher"
+        ? { id: "fTch", label: "Teacher", type: "static", value: tchName(state.key) || state.key, key: state.key }
+        : { id: "fTch", label: "Teacher", value: tchName(cur.teacher), ph: "optional",
+            list: DATA.teachers.map(t => t.name).filter(Boolean),
+            hint: DATA.teachers.length ? "" : "Optional. A new name adds the teacher for you." },
+      v === "room"
+        ? { id: "fRoom", label: "Room", type: "static", value: state.key }
+        : { id: "fRoom", label: "Room", value: cur.room, list: ROOMS, ph: "e.g. Rm 201" },
+    ],
+    remove: existing ? () => deleteEntry(existing) : null,
+    save: (vals, els) => {
+      const start = fromHHMM(vals.fStart), end = fromHHMM(vals.fEnd);
+      if ((!vals.fSub && !TRANSPOSED) || !vals.fSec || start == null || end == null) return false;
+      if (end <= start) { els.fEnd.setCustomValidity("End must be after start"); els.fEnd.reportValidity(); els.fEnd.setCustomValidity(""); return false; }
+      const sub = vals.fSub ? ensureSubject(vals.fSub) : null, subId = sub ? sub.id : "";
+      if (blocked(vals.fSec, vals.fDay, subId, existing ? existing.id : null)) return false;
+      // the teacher this class will have; a name not on the roster yet can't clash with anyone
+      const tchCheck = v === "teacher" ? state.key : !vals.fTch ? "" : (findTeacher(vals.fTch) || { id: "new:" + vals.fTch }).id;
+      if (blockedTime(vals.fDay, start, end, subId, existing ? existing.id : null, tchCheck)) return false;
+      if (blockedBreak(start, end)) return false;
+      if (TRANSPOSED && blockedSection(vals.fDay, start, end, vals.fSec, existing ? existing.id : null)) return false;
+      const tch = v === "teacher" ? state.key : (vals.fTch ? ensureTeacher(vals.fTch, subId).id : "");
+      const entry = { day: vals.fDay, start, end, section: vals.fSec, subject: subId, teacher: tch, room: vals.fRoom };
+      if (existing) Object.assign(existing, entry); else DATA.schedule.push({ id: uid("E", DATA.schedule), ...entry });
+      if (subId) ensureCard(subId, tch);
+      save(); render();
+    },
+  });
+}
+
+function openSectionEditor(sec) {
+  const isNew = !sec;
+  const s = sec || { grade: "", name: "", room: "", adviser: "", hue: SEC_HUES[DATA.sections.length % SEC_HUES.length] };
+  const n = sec ? DATA.schedule.filter(e => e.section === sec.id).length : 0;
+  openForm({
+    title: isNew ? "New section" : esc(s.name || s.id),
+    fields: [
+      { id: "sName", label: "Section name", value: s.name, ph: "Mango", required: true },
+      { id: "sGrade", label: "Grade", value: s.grade, type: "number", ph: "7", row: "look" },
+      { id: "sHue", label: "Color (hue 0 to 360)", value: s.hue, type: "number", ph: "38", row: "look" },
+      { id: "sRoom", label: "Home room", value: s.room, list: ROOMS, ph: "Rm 201", hint: "Filled in as the default room for this section's classes." },
+      { id: "sStud", label: "Students", value: s.students ?? "", type: "number", ph: "40", hint: "Number of learners enrolled. Shown on the teacher page." },
+      { id: "sAdv", label: "Adviser", type: "select", value: s.adviser || "", options: [["", "—"], ...DATA.teachers.map(t => [t.id, t.name || t.id])] },
+    ],
+    remove: isNew ? null : () => {
+      if (!confirm(`Remove ${s.name || s.id}?${n ? ` ${n} scheduled class${n === 1 ? "" : "es"} will be deleted.` : ""}`)) return false;
+      DATA.sections.splice(DATA.sections.indexOf(sec), 1); state.key = ""; save(); render();
+    },
+    saveLabel: isNew ? "Add section" : "Save",
+    save: vals => {
+      if (!vals.sName) return false;
+      const obj = { name: vals.sName, grade: vals.sGrade === "" ? "" : Number(vals.sGrade), room: vals.sRoom, adviser: vals.sAdv, students: vals.sStud === "" ? "" : Number(vals.sStud),
+        hue: vals.sHue === "" ? s.hue : Math.max(0, Math.min(360, Number(vals.sHue))) };
+      if (isNew) { const ns = { id: uid("S", DATA.sections), ...obj }; DATA.sections.push(ns); state.key = ns.id; }
+      else Object.assign(sec, obj);
+      save(); render();
+    },
+  });
+}
+
+function openTeacherEditor(tch) {
+  const isNew = !tch;
+  const t = tch || { name: "", subject: "" };
+  const n = tch ? DATA.schedule.filter(e => e.teacher === tch.id).length : 0;
+  openForm({
+    title: isNew ? "New teacher" : esc(t.name || t.id),
+    fields: [
+      { id: "tName", label: "Name", value: t.name, ph: "Juan dela Cruz", required: true },
+      { id: "tSub", label: "Learning area", type: "select", value: t.subject || "", options: [["", "—"], ...DATA.subjects.map(s => [s.id, s.name || s.short || s.id])] },
+    ],
+    remove: isNew ? null : () => {
+      if (!confirm(`Remove ${t.name || t.id}?${n ? ` ${n} scheduled class${n === 1 ? "" : "es"} will lose their teacher.` : ""}`)) return false;
+      DATA.teachers.splice(DATA.teachers.indexOf(tch), 1); state.key = ""; save(); render();
+    },
+    saveLabel: isNew ? "Add teacher" : "Save",
+    save: vals => {
+      if (!vals.tName) return false;
+      if (isNew) { const nt = { id: uid("T", DATA.teachers), name: vals.tName, subject: vals.tSub }; DATA.teachers.push(nt); if (viewMode() === "teacher") state.key = nt.id; }
+      else Object.assign(tch, { name: vals.tName, subject: vals.tSub });
+      save(); render();
+    },
+  });
+}
+
+function openCardEditor(c) {
+  if (!c || !SUB[c.subject]) return;
+  const s = SUB[c.subject], t = TCH[c.teacher];
+  const n = DATA.schedule.filter(e => e.subject === c.subject && (e.teacher || "") === (c.teacher || "")).length;
+  openForm({
+    title: cardLabel(c),
+    fields: [
+      { id: "cSub", label: "Subject", value: s.name || s.short, required: true, ph: "Mathematics", list: DATA.subjects.map(x => x.name || x.short).filter(Boolean) },
+      { id: "cTch", label: "Teacher", value: t ? t.name : "", ph: "Juan dela Cruz", list: DATA.teachers.map(x => x.name).filter(Boolean),
+        hint: "A new name adds the teacher. Leave blank for a card without a teacher." },
+      { id: "cShort", label: "Short name (shown on the calendar)", value: s.short, ph: "Math", row: "look" },
+      { id: "cHue", label: "Color (hue 0 to 360)", value: s.hue, type: "number", ph: "212", row: "look" },
+    ],
+    remove: () => {
+      if (!confirm(`Remove this card?${n ? ` ${n} scheduled class${n === 1 ? "" : "es"} stay on the calendar.` : ""}`)) return false;
+      DATA.cards.splice(DATA.cards.indexOf(c), 1);
+      if (state.paint === c.id) state.paint = null;
+      save(); render();
+    },
+    save: vals => {
+      if (!vals.cSub) return false;
+      const sub = ensureSubject(vals.cSub);
+      Object.assign(sub, { short: vals.cShort || sub.short || sub.name, hue: vals.cHue === "" ? sub.hue : Math.max(0, Math.min(360, Number(vals.cHue))) });
+      const tch = vals.cTch ? ensureTeacher(vals.cTch, sub.id) : null;
+      const dup = DATA.cards.find(x => x !== c && x.subject === sub.id && x.teacher === (tch ? tch.id : ""));
+      if (dup) { DATA.cards.splice(DATA.cards.indexOf(c), 1); if (state.paint === c.id) state.paint = dup.id; }
+      else { c.subject = sub.id; c.teacher = tch ? tch.id : ""; }
+      save(); render();
+    },
+  });
+}
+
+function openSubjectEditor(s) {
+  if (!s) return;
+  const n = DATA.schedule.filter(e => e.subject === s.id).length;
+  openForm({
+    title: esc(s.name || s.short || "Subject"),
+    fields: [
+      { id: "uName", label: "Subject", value: s.name, ph: "Mathematics", required: true },
+      { id: "uShort", label: "Short name (shown on the calendar)", value: s.short, ph: "Math" },
+      { id: "uPer", label: "Periods per week", value: s.periods, type: "number", ph: "4" },
+      { id: "uHue", label: "Color (hue 0 to 360)", value: s.hue, type: "number", ph: "212" },
+    ],
+    remove: () => {
+      if (!confirm(`Remove ${s.name || s.short}?${n ? ` ${n} scheduled class${n === 1 ? "" : "es"} will be deleted.` : ""}`)) return false;
+      DATA.subjects.splice(DATA.subjects.indexOf(s), 1);
+      if (state.paint === s.id) state.paint = null;
+      save(); render();
+    },
+    save: vals => {
+      if (!vals.uName) return false;
+      Object.assign(s, { name: vals.uName, short: vals.uShort || vals.uName, periods: vals.uPer === "" ? "" : Number(vals.uPer),
+        hue: vals.uHue === "" ? s.hue : Math.max(0, Math.min(360, Number(vals.uHue))) });
+      save(); render();
+    },
+  });
+}
+
+/* ---------- admin load audit ---------- */
+function renderLoadTable() {
+  const rows = DATA.teachers.map(t => ({ t, l: loadOf(t.id) })).sort((a, b) => b.l.total - a.l.total);
+  const max = Math.max(1, ...rows.map(r => r.l.total));
+  $("extra").innerHTML = `
+    <div class="panel">
+      <div class="panel-head">
+        <div class="board-title">Teaching load audit</div>
+        <div class="board-note">Norm is 6 hours a day, 30 a week. Select a row to open that teacher's program.</div>
+      </div>
+      <div class="scroll">
+      <table>
+        <thead><tr>
+          <th>Teacher</th><th>Learning area</th><th class="num">Sections</th><th class="num">Classes</th>
+          <th class="num">Load / week</th><th class="num">Peak day</th><th class="bar-cell">Distribution</th>
+        </tr></thead>
+        <tbody>${rows.map(({ t, l }) => `
+          <tr tabindex="0" data-t="${esc(t.id)}">
+            <td class="t-name">${esc(t.name || t.id)}${adviserOf(t).length ? `<span class="adv">ADVISER</span>` : ""}</td>
+            <td class="t-sub">${SUB[t.subject] ? esc(SUB[t.subject].name) : "&mdash;"}</td>
+            <td class="num mono">${l.sections.length}</td>
+            <td class="num mono">${l.count}</td>
+            <td class="num mono">${hrs(l.total)}</td>
+            <td class="num mono">${hrs(l.peak.n)} <span class="t-sub">${esc(l.peak.d)}</span></td>
+            <td class="bar-cell"><div class="meter" style="--h:${SUB[t.subject] ? SUB[t.subject].hue : 212}">
+              <i style="width:${Math.round(l.total / max * 100)}%"></i></div></td>
+          </tr>`).join("")}</tbody>
+      </table></div>
+    </div>`;
+  const open = tid => { state.view = "teacher"; state.key = tid; render(); window.scrollTo({ top: 0, behavior: "smooth" }); };
+  $("extra").querySelectorAll("tbody tr").forEach(tr => {
+    tr.onclick = () => open(tr.dataset.t);
+    tr.onkeydown = ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); open(tr.dataset.t); } };
+  });
+}
+
+/* ---------- setup lists ---------- */
+function field(c, r, i) {
+  const v = r[c.key] ?? "";
+  const name = `data-i="${i}" data-key="${c.key}"`;
+  const w = c.width ? ` style="width:${c.width}"` : "";
+  if (c.type === "select")
+    return `<select class="inp" ${name}${w}>${c.options().map(o =>
+      `<option value="${esc(o[0])}"${o[0] === v ? " selected" : ""}>${esc(o[1])}</option>`).join("")}</select>`;
+  if (c.type === "time")
+    return `<input class="inp mono" type="time" step="900" ${name}${w} value="${hhmm(v || 0)}">`;
+  if (c.type === "hue")
+    return `<span class="hue-cell"><i class="swatch" style="--h:${esc(v)}"></i><input class="inp mono" type="number" min="0" max="360" ${name} value="${esc(v)}" title="Hue, 0 to 360"></span>`;
+  return `<input class="inp${c.mono ? " mono" : ""}" type="${c.type || "text"}" ${name}${w} value="${esc(v)}" placeholder="${esc(c.ph || "")}">`;
+}
+/* `indexOf` is given when a table shows part of a list: every row still carries its place in the whole
+   list, so editing and removing reach the right record. */
+function editTable({ id, title, note, cols, rows, add, indexOf, empty }) {
+  const th = cols.map(c => `<th>${c.label}</th>`).join("") + "<th></th>";
+  const body = rows.length ? rows.map((r, n) => {
+    const i = indexOf ? indexOf(r) : n;
+    return `<tr data-i="${i}">` + cols.map(c => `<td>${field(c, r, i)}</td>`).join("") +
+      `<td><button type="button" class="btn btn-x" data-act="del" title="Remove">&times;</button></td></tr>`;
+  }).join("") : `<tr><td colspan="${cols.length + 1}" class="t-sub">${empty || "Nothing here yet."}</td></tr>`;
+  return `<div class="panel" data-table="${id}">
+    <div class="panel-head"><div class="board-title">${title}</div><div class="board-note">${note}</div></div>
+    <div class="scroll"><table><thead><tr>${th}</tr></thead><tbody>${body}</tbody></table></div>
+    <div class="panel-foot">${add}</div>
+  </div>`;
+}
+function renderSetup() {
+  const teacherOpts = () => [["", "—"], ...DATA.teachers.map(t => [t.id, t.name || t.id])];
+  const subjectOpts = () => [["", "—"], ...DATA.subjects.map(s => [s.id, s.name || s.short || s.id])];
+  // only the subjects that sit in a program of their own can be a section's special program
+  const programOpts = () => [["", "—"], ...DATA.subjects.filter(s => s.group).map(s => [s.id, s.name || s.short || s.id])];
+  // the learning areas and the special program are edited in two tables, with the same columns
+  const subjectCols = [
+    { key: "name", label: "Subject", ph: "Mathematics" },
+    { key: "short", label: "Short name", ph: "Math", width: "140px" },
+    { key: "group", label: "Program", ph: "A learning area", width: "150px" },
+    { key: "periods", label: "Periods / week", type: "number", width: "90px" },
+    { key: "hue", label: "Color", type: "hue" },
+  ];
+  $("extra").innerHTML = `<div class="setup">
+    ${joinPanel()}
+    <div class="panel">
+      <div class="panel-head"><div class="board-title">School</div><div class="board-note">Shown in the masthead and on printouts. The day window sets the calendar's first and last hour.</div></div>
+      <div class="form" data-form="school">
+        <div class="field"><label for="sName">School name</label><input class="inp" id="sName" data-key="name" value="${esc(DATA.school.name)}"></div>
+        <div class="field"><label for="sDiv">Division / office</label><input class="inp" id="sDiv" data-key="division" value="${esc(DATA.school.division)}"></div>
+        <div class="field"><label for="sSy">School year</label><input class="inp" id="sSy" data-key="sy" value="${esc(DATA.school.sy)}"></div>
+        <div class="field-row">
+          <div class="field"><label for="dStart">Day starts</label><input class="inp mono" id="dStart" type="time" step="900" value="${hhmm(DATA.day.start)}"></div>
+          <div class="field"><label for="dEnd">Day ends</label><input class="inp mono" id="dEnd" type="time" step="900" value="${hhmm(DATA.day.end)}"></div>
+        </div>
+      </div>
+    </div>
+    ${editTable({ id: "breaks", title: "Breaks", note: "Striped bands on every column. Classes cannot be placed over them.", rows: DATA.breaks,
+      cols: [
+        { key: "label", label: "Label", ph: "Recess" },
+        { key: "start", label: "Start", type: "time", width: "130px" },
+        { key: "end", label: "End", type: "time", width: "130px" },
+      ],
+      add: `<button type="button" class="btn btn-sm" data-add="break">+ Add break</button>` })}
+    ${editTable({ id: "subjects", title: "Learning areas", note: "The subjects every section takes. Set a short name to keep blocks tidy, and the periods per week for the legend. Name a program to move one into it.", rows: DATA.subjects.filter(s => !s.group),
+      indexOf: r => DATA.subjects.indexOf(r),
+      cols: subjectCols, empty: "No learning areas yet.",
+      add: `<button type="button" class="btn btn-sm" data-add="subject">+ Add subject</button>` })}
+    ${editTable({ id: "subjects", title: "Special program", note: "Subjects that belong to a program of their own. A section takes the one its special program names, instead of taking them all. Clear the program to send a subject back to the learning areas.", rows: DATA.subjects.filter(s => s.group),
+      indexOf: r => DATA.subjects.indexOf(r),
+      cols: subjectCols, empty: "No subject is in a special program yet.",
+      add: `<button type="button" class="btn btn-sm" data-add="special">+ Add special subject</button>` })}
+    ${editTable({ id: "sections", title: "Sections", note: "Each section gets its own class program, and belongs to one special program.", rows: DATA.sections,
+      cols: [
+        { key: "grade", label: "Grade", type: "number", width: "80px" },
+        { key: "name", label: "Section name", ph: "Mango" },
+        { key: "room", label: "Home room", ph: "Rm 201", width: "140px" },
+        { key: "students", label: "Students", type: "number", width: "90px" },
+        { key: "adviser", label: "Adviser", type: "select", options: teacherOpts },
+        { key: "program", label: "Special program", type: "select", options: programOpts },
+        { key: "hue", label: "Color", type: "hue" },
+      ],
+      add: `<button type="button" class="btn btn-sm" data-add="section">+ Add section</button>` })}
+    ${editTable({ id: "teachers", title: "Teachers", note: "Added automatically from cards and classes. Assigning a learning area also puts a card on the tray.", rows: DATA.teachers,
+      cols: [
+        { key: "name", label: "Name", ph: "Juan dela Cruz" },
+        { key: "subject", label: "Learning area", type: "select", options: subjectOpts },
+      ],
+      add: `<button type="button" class="btn btn-sm" data-add="teacher">+ Add teacher</button>` })}
+    <div class="panel">
+      <div class="panel-head"><div class="board-title">Data</div><div class="board-note">Saved automatically in this browser</div></div>
+      <div class="panel-foot" style="border-top:0">
+        <button type="button" class="btn" id="exportBtn">Export JSON</button>
+        <button type="button" class="btn" id="importBtn">Import JSON&hellip;</button>
+        <button type="button" class="btn" id="printBtn">Print</button>
+        <span class="spacer"></span>
+        <button type="button" class="btn btn-danger" id="clearBtn">Clear all classes</button>
+        <button type="button" class="btn btn-danger" id="resetBtn">${MANAGED ? "Start over from the registry" : "Reset to starter board"}</button>
+      </div>
+      <div class="panel-foot"><span class="note" id="dataMsg">Export a file to keep a backup or to move the board to another computer.
+        The original demo timetable is in <b>sample-data.json</b> next to this page, if you ever want to load it.</span></div>
+    </div>
+  </div>`;
+  bindSetup();
+}
+/* ---------- who has asked to join this level ----------
+   Somebody who joins through Orchid-join.html lands in the registry, not on the board. A teacher waits
+   here until the admin admits them; admitting one gives them a card, their learning area and, if they
+   named one, their advisory section. Learners are admitted by their adviser, on the teacher's page. */
+function joinPanel() {
+  if (!MANAGED) return "";
+  const reg = Orchid.load();
+  const here = x => x.school === MANAGED.school && x.level === MANAGED.level;
+  const waiting = reg.teachers.filter(t => here(t) && t.status !== "onboarded").sort((a, b) => a.joinedAt - b.joinedAt);
+  const joined = reg.teachers.filter(t => here(t) && t.status === "onboarded").sort((a, b) => a.name.localeCompare(b.name));
+  const learners = reg.students.filter(here);
+  const notYet = learners.filter(s => !s.enrolled);
+  const bySection = {};
+  for (const s of learners) (bySection[s.section || "No section"] ||= []).push(s);
+  const row = (t, admitted) => `<tr>
+    <td><b>${esc(t.name)}</b>${t.number ? ` <span class="note">#${esc(t.number)}</span>` : ""}</td>
+    <td>${esc(t.subject || "—")}</td>
+    <td>${esc(t.section || t.advisory || "—")}</td>
+    <td style="text-align:right">${admitted
+      ? `<button type="button" class="btn btn-sm" data-drop="${esc(t.id)}" title="Take ${esc(t.name)} back off the board">Remove</button>`
+      : `<button type="button" class="btn btn-sm btn-primary" data-admit="${esc(t.id)}">Add to the board</button>`}</td></tr>`;
+  return `<div class="panel" data-join>
+    <div class="panel-head"><div class="board-title">People</div>
+      <div class="board-note">Teachers and learners who joined ${esc(Orchid.levelLabel(MANAGED.level))} through the sign-in page.
+        Adding a teacher puts their card on the tray and makes them adviser of the section they named.</div></div>
+    <div class="scroll"><table>
+      <thead><tr><th>Teacher</th><th>Learning area</th><th>Advisory</th><th></th></tr></thead>
+      <tbody>
+        ${waiting.length ? `<tr><td colspan="4" class="note"><b>Waiting &middot; ${waiting.length}</b></td></tr>` + waiting.map(t => row(t, false)).join("") : ""}
+        ${joined.length ? `<tr><td colspan="4" class="note"><b>On the board &middot; ${joined.length}</b></td></tr>` + joined.map(t => row(t, true)).join("") : ""}
+        ${waiting.length + joined.length ? "" : `<tr><td colspan="4" class="note">No teacher has joined this level yet. Send them to <b>Orchid-join.html</b>.</td></tr>`}
+      </tbody></table></div>
+    <div class="panel-foot"><span class="note">${learners.length
+      ? `${learners.length} learner${learners.length === 1 ? "" : "s"} across ${Object.keys(bySection).length} section${Object.keys(bySection).length === 1 ? "" : "s"}` +
+        (notYet.length ? ` &middot; ${notYet.length} still waiting for an adviser to enroll them` : " &middot; all enrolled") +
+        ` &middot; ${Object.entries(bySection).map(([n, l]) => esc(n) + " " + l.length).join(", ")}`
+      : "No learner has joined this level yet."}</span></div>
+  </div>`;
+}
+// admitting a teacher: onboarded, and the section they said they advise becomes the one they hold
+function admitTeacher(id) {
+  const reg = Orchid.load(), t = reg.teachers.find(x => x.id === id);
+  if (!t) return;
+  t.status = "onboarded";
+  if (!t.section && t.advisory) t.section = t.advisory;
+  Orchid.save(reg);
+  followRegistry(DATA); save(); masthead(); render();
+  toast(t.name + " is on the " + Orchid.levelLabel(MANAGED.level) + " board");
+}
+// removing one takes them off the board and back to waiting; their classes stay, without a teacher
+function dropTeacher(id) {
+  const reg = Orchid.load(), t = reg.teachers.find(x => x.id === id);
+  if (!t) return;
+  if (!confirm(`Take ${t.name} off the ${Orchid.levelLabel(MANAGED.level)} board? Their classes stay on the calendar with no teacher, and they can be added back.`)) return;
+  t.status = "pending"; t.section = "";
+  Orchid.save(reg);
+  for (const e of DATA.schedule) if (e.teacher === id) e.teacher = "";
+  for (const s of DATA.sections) if (s.adviser === id) s.adviser = "";
+  DATA.teachers = DATA.teachers.filter(x => x.id !== id);
+  DATA.cards = DATA.cards.filter(c => c.teacher !== id);
+  save(); masthead(); render();
+  toast(t.name + " is back on the waiting list");
+}
+
+function bindSetup() {
+  const root = $("extra");
+  const join = root.querySelector("[data-join]");
+  if (join) join.addEventListener("click", ev => {
+    const a = ev.target.closest("[data-admit]"), d = ev.target.closest("[data-drop]");
+    if (a) admitTeacher(a.dataset.admit); else if (d) dropTeacher(d.dataset.drop);
+  });
+  root.querySelector('[data-form="school"]').addEventListener("change", ev => {
+    const el = ev.target;
+    if (el.id === "dStart" || el.id === "dEnd") {
+      const v = fromHHMM(el.value);
+      if (v == null) return;
+      if (el.id === "dStart") DATA.day.start = Math.min(v, DATA.day.end - 60); else DATA.day.end = Math.max(v, DATA.day.start + 60);
+      save(); drawGridOnly(); return;
+    }
+    DATA.school[el.dataset.key] = el.value.trim();
+    save(); masthead();
+  });
+  const lists = { subjects: DATA.subjects, sections: DATA.sections, teachers: DATA.teachers, breaks: DATA.breaks };
+  root.querySelectorAll("[data-table]").forEach(panel => {
+    const list = lists[panel.dataset.table];
+    panel.addEventListener("change", ev => {
+      const el = ev.target;
+      if (el.dataset.key === undefined) return;
+      const row = list[+el.dataset.i];
+      if (!row) return;
+      if (el.type === "time") { const v = fromHHMM(el.value); if (v == null) return; row[el.dataset.key] = v; }
+      else row[el.dataset.key] = el.type === "number" ? (el.value === "" ? "" : Number(el.value)) : el.value.trim();
+      if (el.dataset.key === "hue") el.parentElement.querySelector(".swatch").style.setProperty("--h", row.hue);
+      const dep = { teachers: "adviser", subjects: "subject" }[panel.dataset.table];
+      if (dep && (el.dataset.key === "name" || el.dataset.key === "short"))
+        root.querySelectorAll(`select[data-key="${dep}"] option[value="${row.id}"]`).forEach(o => o.textContent = row.name || row.short || row.id);
+      save();
+      // moving a subject in or out of a program moves its row to the other table
+      if (panel.dataset.table === "subjects" && el.dataset.key === "group") { render(); return; }
+      if (panel.dataset.table === "teachers" && el.dataset.key === "subject" && row.subject) ensureCard(row.subject, row.id);
+      if (panel.dataset.table !== "teachers" || el.dataset.key === "name") drawGridOnly();
+    });
+    panel.addEventListener("click", ev => {
+      const b = ev.target.closest("button");
+      if (!b) return;
+      if (b.dataset.add) { addRow(b.dataset.add); return; }
+      const tr = b.closest("tr");
+      if (!tr || b.dataset.act !== "del") return;
+      const i = +tr.dataset.i;
+      if (!confirmDelete(panel.dataset.table, list[i])) return;
+      list.splice(i, 1); save(); render();
+    });
+  });
+  $("exportBtn").onclick = exportJson;
+  $("importBtn").onclick = () => $("importFile").click();
+  $("printBtn").onclick = () => window.print();
+  $("clearBtn").onclick = () => {
+    if (!DATA.schedule.length) return;
+    if (!confirm(`Remove all ${DATA.schedule.length} classes from the calendar? Sections, subjects, teachers and breaks stay.`)) return;
+    DATA.schedule = []; DATA.cleared = true; save(); render();
+  };
+  $("resetBtn").onclick = () => {
+    if (!confirm(MANAGED ? "Start this board over from the onboarding registry: its onboarded teachers and their advisory sections, and no classes. Export a copy first if you want to keep this one." : "Replace everything with the starter board (8 sections, 9 subjects, 36 teachers, a full timetable)? Export a copy first if you want to keep this one.")) return;
+    DATA = MANAGED ? followRegistry(normalize(managedStart())) : blank(); save(); state.key = ""; state.paint = null; masthead(); render();
+  };
+}
+function drawGridOnly() {
+  rebuild();
+  if (state.key && !SEC[state.key]) state.key = DATA.sections.length ? DATA.sections[0].id : "";
+  drawGrid(state.key ? filterEntries() : []);
+  renderLegend();
+}
+function addRow(kind) {
+  if (kind === "subject" || kind === "special") {
+    const ns = { id: uid("SUB", DATA.subjects), name: "", short: "", periods: "", hue: HUES[DATA.subjects.length % HUES.length] };
+    // a new special subject joins whatever program the others are in, or starts one
+    if (kind === "special") ns.group = (DATA.subjects.find(s => s.group) || {}).group || SPECIAL;
+    DATA.subjects.push(ns); ensureCard(ns.id, "");
+  }
+  else if (kind === "section") DATA.sections.push({ id: uid("S", DATA.sections), grade: "", name: "", room: "", adviser: "", hue: SEC_HUES[DATA.sections.length % SEC_HUES.length] });
+  else if (kind === "teacher") DATA.teachers.push({ id: uid("T", DATA.teachers), name: "", subject: "" });
+  else if (kind === "break") { const last = DATA.breaks[DATA.breaks.length - 1]; const st = last ? last.end + 60 : DATA.day.start + 120; DATA.breaks.push({ id: uid("B", DATA.breaks), label: "Break", start: st, end: st + 15 }); }
+  else return;
+  save(); render();
+  const table = { subject: "subjects", section: "sections", teacher: "teachers", break: "breaks" }[kind];
+  const rows = $("extra").querySelectorAll(`[data-table="${table}"] tbody tr`);
+  const first = rows[rows.length - 1] && rows[rows.length - 1].querySelector("input[type=text]");
+  if (first) first.focus();
+}
+function confirmDelete(table, row) {
+  const key = { subjects: "subject", sections: "section", teachers: "teacher" }[table];
+  if (!key) return true;
+  const n = DATA.schedule.filter(e => e[key] === row.id).length;
+  if (!n) return true;
+  const name = row.name || row.id;
+  return confirm(`Remove ${name}? ${n} scheduled ${n === 1 ? "class" : "classes"} ${table === "teachers" ? "will lose their teacher" : "will be deleted"}.`);
+}
+function exportJson() {
+  const blob = new Blob([JSON.stringify(DATA, null, 1)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  const slug = (DATA.school.name || "class-program").replace(/[^\w\- ]+/g, "").trim().replace(/\s+/g, "-").toLowerCase();
+  a.download = (slug || "class-program") + "-class-program.json";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+$("importFile").onchange = async ev => {
+  const f = ev.target.files[0];
+  ev.target.value = "";
+  if (!f) return;
+  try {
+    DATA = normalize(JSON.parse(await f.text()));
+    save(); state.key = ""; state.teacher = ""; state.paint = null;
+    masthead(); render();
+    const m = $("dataMsg");
+    if (m) m.textContent = `Imported ${f.name}: ${DATA.sections.length} sections, ${DATA.teachers.length} teachers, ${DATA.schedule.length} scheduled classes.`;
+  } catch (e) {
+    const m = $("dataMsg");
+    if (m) m.innerHTML = `<span style="color:var(--crit)">Could not import ${esc(f.name)}: ${esc(e.message)}</span>`;
+  }
+};
+
+/* ---------- boot ---------- */
+masthead();
+if (MANAGED) {
+  // the footer's teacher and student links follow this school's level board
+  document.querySelectorAll('footer a[href="Orchid-teacher.html"], footer a[href="Orchid-student.html"]').forEach(a =>
+    a.href = a.getAttribute("href") + "?school=" + encodeURIComponent(MANAGED.school) + "&level=" + MANAGED.level);
+  // teachers the admin onboarded in another tab join the board when it comes back into view
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState !== "visible" || drag || carry) return;
+    const before = JSON.stringify(DATA);
+    followRegistry(DATA);
+    if (JSON.stringify(DATA) !== before) { save(); masthead(); render(); }
+  });
+}
+$("roleAdmin").onclick = () => { state.role = "admin"; render(); };
+$("roleTeacher").onclick = () => { state.role = "teacher"; render(); };
+render();
+// a browser that has never saved this board gets the starter program written once, so the teacher page can read it
+try { if (!localStorage.getItem(STORE)) save(); } catch (e) {}
+</script>

@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Join · Orchid</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#F4F5F3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0D110E" media="(prefers-color-scheme: dark)">
+<script>if ("serviceWorker" in navigator && location.protocol.startsWith("http")) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));</script>
+<meta name="description" content="Sign in to Orchid as an admin, a teacher or a student, and land on your own page.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  --paper:#F4F5F3; --surface:#FFFFFF; --surface-2:#F7F8F6; --surface-3:#EDEFEC;
+  --ink:#131813; --ink-2:#434B45; --ink-3:#6D756F; --ink-4:#9CA39D;
+  --rule:#E3E6E2; --rule-2:#D3D8D2;
+  --primary:#1B7F4E; --primary-hover:#166B41; --primary-ink:#FFFFFF;
+  --accent-soft:#E3F2EA; --accent-ink:#17603D; --accent-line:#4DB57F;
+  --warn:#9A6200; --warn-soft:#FCF1D8;
+  --crit:#D02F2F; --crit-soft:#FBE6E4; --ok:#1A8048; --ok-soft:#E1F3E8;
+  --shade:0 1px 2px rgba(19,24,19,.04);
+  --shade-2:0 1px 2px rgba(19,24,19,.05),0 12px 32px -18px rgba(19,24,19,.22);
+  --sans:Geist,"Segoe UI",system-ui,-apple-system,sans-serif;
+  --mono:"Geist Mono",ui-monospace,Consolas,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --paper:#0D110E; --surface:#141915; --surface-2:#1A201B; --surface-3:#222923;
+    --ink:#E6EBE7; --ink-2:#BCC5BE; --ink-3:#8A948C; --ink-4:#5E685F;
+    --rule:#232A24; --rule-2:#2F3830;
+    --primary:#3FB07A; --primary-hover:#52C18B; --primary-ink:#06120B;
+    --accent-soft:#15301F; --accent-ink:#9EE0BC; --accent-line:#3FB07A;
+    --warn:#E8B04A; --warn-soft:#33280F;
+    --crit:#F2766F; --crit-soft:#3A1917; --ok:#5CC98D; --ok-soft:#14301F;
+    --shade:0 1px 2px rgba(0,0,0,.35);
+    --shade-2:0 1px 2px rgba(0,0,0,.4),0 14px 36px -18px rgba(0,0,0,.7);
+    color-scheme:dark;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 14px/1.5 var(--sans);-webkit-font-smoothing:antialiased}
+h1,h2,h3{margin:0;font-weight:500;letter-spacing:-.02em;text-wrap:balance}
+p{margin:0}
+a{color:var(--accent-ink)}
+[hidden]{display:none !important}
+
+.wrap{max-width:480px;margin:0 auto;padding:24px 16px 56px;min-height:100dvh;display:flex;flex-direction:column;gap:18px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;letter-spacing:-.02em;font-size:17px}
+.glyph{display:grid;grid-template-columns:repeat(3,4px);gap:2px}
+.glyph i{width:4px;height:4px;border-radius:1px;background:var(--rule-2)}
+.glyph i.g{background:var(--primary)}
+
+.card{background:var(--surface);border:1px solid var(--rule);border-radius:16px;box-shadow:var(--shade-2);overflow:hidden}
+.card-h{padding:18px 18px 0}
+.card-b{padding:14px 18px 18px;display:flex;flex-direction:column;gap:12px}
+.title{font-size:20px}
+.sub{color:var(--ink-3);font-size:13px;margin-top:4px}
+
+.steps{display:flex;gap:6px;align-items:center;font:500 11px/1 var(--sans);color:var(--ink-4);letter-spacing:.06em;text-transform:uppercase}
+.steps i{flex:1;height:3px;border-radius:2px;background:var(--surface-3)}
+.steps i.on{background:var(--primary)}
+
+.opts{display:flex;flex-direction:column;gap:8px}
+.opt{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:13px 14px;border:1px solid var(--rule);
+  border-radius:12px;background:var(--surface-2);color:inherit;font:inherit;cursor:pointer}
+.opt:hover{border-color:var(--rule-2);background:var(--surface-3)}
+.opt[aria-pressed="true"]{border-color:var(--accent-line);background:var(--accent-soft);color:var(--accent-ink)}
+.opt .on{font-weight:500}
+.opt .os{display:block;color:var(--ink-3);font-size:12px;margin-top:2px}
+.opt[aria-pressed="true"] .os{color:var(--accent-ink);opacity:.8}
+.mark{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:var(--surface-3);
+  color:var(--ink-2);font:500 12px/1 var(--mono);flex:none}
+.opt[aria-pressed="true"] .mark{background:var(--primary);color:var(--primary-ink)}
+.opt .ob{flex:1;min-width:0}
+
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{padding:9px 14px;border:1px solid var(--rule);border-radius:999px;background:var(--surface-2);color:inherit;
+  font:500 13px/1 var(--sans);cursor:pointer}
+.chip:hover{border-color:var(--rule-2)}
+.chip[aria-pressed="true"]{border-color:var(--accent-line);background:var(--accent-soft);color:var(--accent-ink)}
+
+.field{display:flex;flex-direction:column;gap:5px}
+.field label{font:500 12px/1 var(--sans);color:var(--ink-2)}
+.inp,select.inp{width:100%;padding:11px 12px;border:1px solid var(--rule-2);border-radius:10px;background:var(--surface);
+  color:inherit;font:inherit;min-height:44px}
+.inp:focus-visible,.chip:focus-visible,.opt:focus-visible,.btn:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.row{display:flex;gap:10px}
+.row>*{flex:1;min-width:0}
+.hint{color:var(--ink-3);font-size:12px}
+
+.btn{padding:11px 16px;border:1px solid var(--rule-2);border-radius:10px;background:var(--surface);color:inherit;
+  font:500 14px/1 var(--sans);cursor:pointer;min-height:44px}
+.btn:hover{background:var(--surface-2)}
+.btn-primary{background:var(--primary);border-color:var(--primary);color:var(--primary-ink)}
+.btn-primary:hover{background:var(--primary-hover)}
+.btn-primary[disabled]{opacity:.45;cursor:not-allowed}
+.btn-ghost{border-color:transparent;background:transparent;color:var(--ink-3);padding-inline:8px}
+.btn-ghost:hover{background:var(--surface-2);color:var(--ink)}
+.foot{display:flex;gap:8px;align-items:center;margin-top:2px}
+.foot .sp{flex:1}
+
+.note{border:1px solid var(--rule);border-radius:12px;padding:12px 14px;background:var(--surface-2);color:var(--ink-2);font-size:13px}
+.note.warn{background:var(--warn-soft);border-color:transparent;color:var(--warn)}
+.note.ok{background:var(--ok-soft);border-color:transparent;color:var(--ok)}
+.note b{font-weight:500}
+
+.here{display:flex;align-items:center;gap:12px;padding:13px 14px;border:1px solid var(--accent-line);
+  border-radius:12px;background:var(--accent-soft);color:var(--accent-ink)}
+.here .ob{flex:1;min-width:0}
+.here .on{font-weight:500}
+.here .os{display:block;font-size:12px;opacity:.8}
+
+.legal{color:var(--ink-4);font-size:12px;text-align:center}
+.err{color:var(--crit);font-size:12px}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <div class="brand">
+    <span class="glyph" aria-hidden="true"><i></i><i></i><i class="g"></i><i></i><i class="g"></i><i></i><i class="g"></i><i></i><i></i></span>
+    <span>Orchid</span>
+  </div>
+
+  <div id="resume"></div>
+
+  <div class="card">
+    <div class="card-h">
+      <div class="steps" id="steps" aria-hidden="true"></div>
+      <h1 class="title" id="title">Join your school</h1>
+      <p class="sub" id="sub"></p>
+    </div>
+    <div class="card-b" id="body"></div>
+  </div>
+
+  <p class="legal">Everything here is kept in this browser. Open the same browser to come back to it.</p>
+</div>
+
+<script src="orchid.js?v=2"></script>
+<script>
+/* ---------- the way in ----------
+   Four steps: the school, the role, the year level, then who you are. The last step signs you in
+   against the registry, which is what the admin, teacher and student pages all read afterwards.
+   Somebody who has joined before picks their name back off the list rather than joining twice. */
+const $ = id => document.getElementById(id);
+const esc = Orchid.esc;
+const LEVELS = Orchid.LEVELS;
+const ROLES = [
+  { id: "admin", label: "Admin", note: "Builds the class program for a year level" },
+  { id: "teacher", label: "Teacher", note: "Follows the program, posts lessons and quizzes" },
+  { id: "student", label: "Student", note: "Sees their own week, their teachers and their class" },
+];
+const st = { step: 0, school: "", newSchool: "", role: "", level: 0, who: "", err: "" };
+// what a person joining for the first time types; kept across redraws so a stray tap does not lose it
+const form = { name: "", number: "", subject: "", advisory: "", section: "", gender: "" };
+
+const reg = () => Orchid.load();
+const schoolOf = id => reg().schools.find(s => s.id === id);
+const listFor = (r, school, level) => {
+  const d = reg();
+  const people = r === "admin" ? d.admins : r === "teacher" ? d.teachers : d.students;
+  return people.filter(p => p.school === school && p.level === level).sort((a, b) => a.name.localeCompare(b.name));
+};
+
+/* ---------- already signed in on this browser ---------- */
+function renderResume() {
+  const w = Orchid.whoami();
+  if (!w) { $("resume").innerHTML = ""; return; }
+  const sch = schoolOf(w.school);
+  $("resume").innerHTML = `<div class="here">
+    <span class="mark" style="background:var(--primary);color:var(--primary-ink)">${esc(Orchid.initials(w.person.name))}</span>
+    <span class="ob"><span class="on">${esc(w.person.name)}</span>
+      <span class="os">${esc(w.role[0].toUpperCase() + w.role.slice(1))}${sch ? " · " + esc(sch.name) : ""} · ${esc(Orchid.levelLabel(w.level))}</span></span>
+    <button type="button" class="btn btn-primary" id="goOn">Continue</button>
+    <button type="button" class="btn btn-ghost" id="signOut">Sign out</button>
+  </div>`;
+  $("goOn").onclick = () => location.href = Orchid.home();
+  $("signOut").onclick = () => { Orchid.signOut(); st.step = 0; st.who = ""; draw(); };
+}
+
+/* ---------- the steps ---------- */
+const STEP_TITLES = [
+  ["Join your school", "Pick the school you belong to, or add it if it is not listed yet."],
+  ["What do you do here?", "This decides which page you land on and what you can change."],
+  ["Which year level?", "Each year level has its own class program board."],
+  ["Who are you?", "Pick your name if you have joined before, or add yourself to the list."],
+];
+
+function draw() {
+  renderResume();
+  const [t, s] = STEP_TITLES[st.step];
+  $("title").textContent = t;
+  $("sub").textContent = s;
+  $("steps").innerHTML = STEP_TITLES.map((_, i) => `<i class="${i <= st.step ? "on" : ""}"></i>`).join("");
+  [drawSchool, drawRole, drawLevel, drawWho][st.step]();
+  if (st.err) $("body").insertAdjacentHTML("beforeend", `<p class="err" role="alert">${esc(st.err)}</p>`);
+}
+function back() { if (st.step > 0) { st.step--; st.err = ""; draw(); } }
+function next() { st.step++; st.err = ""; draw(); }
+const footHtml = (label, on) => `<div class="foot">
+  ${st.step ? `<button type="button" class="btn btn-ghost" id="back">&larr; Back</button>` : ""}
+  <span class="sp"></span>
+  <button type="button" class="btn btn-primary" id="go"${on ? "" : " disabled"}>${label}</button></div>`;
+function wireFoot(go) {
+  if ($("back")) $("back").onclick = back;
+  if ($("go")) $("go").onclick = go;
+}
+
+/* step 1: the school */
+function drawSchool() {
+  const schools = reg().schools;
+  $("body").innerHTML = `
+    ${schools.length ? `<div class="opts">${schools.map(s => `
+      <button type="button" class="opt" data-school="${esc(s.id)}" aria-pressed="${s.id === st.school && !st.newSchool}">
+        <span class="mark">${esc(Orchid.schoolInitials(s.name))}</span>
+        <span class="ob"><span class="on">${esc(s.name)}</span>
+          <span class="os">${countAt(s.id)}</span></span>
+      </button>`).join("")}</div>` : `<div class="note">No school has been set up in this browser yet. Add yours below to start.</div>`}
+    <div class="field">
+      <label for="newSchool">${schools.length ? "Or add a school" : "School name"}</label>
+      <input class="inp" id="newSchool" placeholder="Fatima National High School" value="${esc(st.newSchool)}" autocomplete="organization">
+    </div>
+    ${footHtml("Continue", !!(st.school || st.newSchool.trim()))}`;
+  $("body").querySelectorAll("[data-school]").forEach(b => b.onclick = () => {
+    st.school = b.dataset.school; st.newSchool = ""; st.err = ""; draw();
+  });
+  $("newSchool").oninput = e => {
+    st.newSchool = e.target.value;
+    if (st.newSchool.trim()) st.school = "";
+    const go = $("go"); if (go) go.disabled = !(st.school || st.newSchool.trim());
+    $("body").querySelectorAll("[data-school]").forEach(b => b.setAttribute("aria-pressed", "false"));
+  };
+  wireFoot(() => {
+    if (st.newSchool.trim()) {
+      const d = reg(), s = Orchid.ensureSchool(d, st.newSchool);
+      Orchid.save(d);
+      st.school = s.id; st.newSchool = "";
+    }
+    if (!st.school) { st.err = "Pick a school, or type the name of a new one."; return draw(); }
+    next();
+  });
+}
+function countAt(id) {
+  const d = reg();
+  const t = d.teachers.filter(x => x.school === id).length, s = d.students.filter(x => x.school === id).length;
+  if (!t && !s) return "No one has joined yet";
+  return [t ? t + " teacher" + (t === 1 ? "" : "s") : "", s ? s + " student" + (s === 1 ? "" : "s") : ""].filter(Boolean).join(" · ");
+}
+
+/* step 2: the role */
+function drawRole() {
+  $("body").innerHTML = `
+    <div class="opts">${ROLES.map(r => `
+      <button type="button" class="opt" data-role="${r.id}" aria-pressed="${r.id === st.role}">
+        <span class="mark">${r.label[0]}</span>
+        <span class="ob"><span class="on">${r.label}</span><span class="os">${esc(r.note)}</span></span>
+      </button>`).join("")}</div>
+    ${footHtml("Continue", !!st.role)}`;
+  $("body").querySelectorAll("[data-role]").forEach(b => b.onclick = () => { st.role = b.dataset.role; st.who = ""; st.err = ""; draw(); });
+  wireFoot(() => st.role ? next() : (st.err = "Pick what you do here.", draw()));
+}
+
+/* step 3: the year level */
+function drawLevel() {
+  $("body").innerHTML = `
+    <div class="chips">${LEVELS.map(l => `
+      <button type="button" class="chip" data-level="${l}" aria-pressed="${l === st.level}">${esc(Orchid.levelLabel(l))}</button>`).join("")}</div>
+    <p class="hint">${st.role === "admin" ? "You will build and own this level's board."
+      : st.role === "teacher" ? "The level you teach. Your sections come from the admin's board."
+      : "The level you are enrolled in."}</p>
+    ${footHtml("Continue", !!st.level)}`;
+  $("body").querySelectorAll("[data-level]").forEach(b => b.onclick = () => { st.level = Number(b.dataset.level); st.who = ""; st.err = ""; draw(); });
+  wireFoot(() => st.level ? next() : (st.err = "Pick your year level.", draw()));
+}
+
+/* step 4: who you are — an existing name, or a new one */
+function drawWho() {
+  const people = listFor(st.role, st.school, st.level);
+  const sections = Orchid.sectionsOf(reg(), st.school, st.level);
+  const isNew = st.who === "new" || !people.length;
+  $("body").innerHTML = `
+    ${people.length ? `<div class="opts">${people.map(p => `
+      <button type="button" class="opt" data-who="${esc(p.id)}" aria-pressed="${p.id === st.who}">
+        <span class="mark">${esc(Orchid.initials(p.name))}</span>
+        <span class="ob"><span class="on">${esc(p.name)}</span><span class="os">${esc(whoNote(p))}</span></span>
+      </button>`).join("")}
+      <button type="button" class="opt" data-who="new" aria-pressed="${isNew}">
+        <span class="mark">+</span>
+        <span class="ob"><span class="on">I am new here</span><span class="os">Add me to ${esc(Orchid.levelLabel(st.level))}</span></span>
+      </button></div>` : ""}
+    ${isNew ? newForm(sections) : ""}
+    ${footHtml(isNew ? "Join" : "Sign in", isNew ? !!form.name.trim() : !!st.who)}`;
+  $("body").querySelectorAll("[data-who]").forEach(b => b.onclick = () => { st.who = b.dataset.who; st.err = ""; draw(); });
+  $("body").querySelectorAll("[data-f]").forEach(el => el.oninput = e => {
+    form[e.target.dataset.f] = e.target.value;
+    const go = $("go"); if (go) go.disabled = !form.name.trim();
+  });
+  wireFoot(() => isNew ? joinNew() : signInExisting());
+}
+function whoNote(p) {
+  if (st.role === "student") return (p.section ? p.section : "No section") + (p.enrolled ? "" : " · waiting to be enrolled");
+  if (st.role === "teacher") return [p.subject || "No learning area", p.section || p.advisory ? "Adviser of " + (p.section || p.advisory) : "", p.status === "onboarded" ? "" : "waiting for the admin"].filter(Boolean).join(" · ");
+  return Orchid.levelLabel(p.level) + " board";
+}
+function newForm(sections) {
+  const pick = (id, label, value, list, ph) => `<div class="field"><label for="${id}">${label}</label>
+    <input class="inp" id="${id}" data-f="${id}" list="${id}List" value="${esc(value)}" placeholder="${esc(ph)}" autocomplete="off">
+    <datalist id="${id}List">${list.map(x => `<option value="${esc(x)}"></option>`).join("")}</datalist></div>`;
+  const common = `<div class="field"><label for="name">Full name</label>
+    <input class="inp" id="name" data-f="name" value="${esc(form.name)}" placeholder="Juan C. dela Cruz" autocomplete="name"></div>`;
+  if (st.role === "admin") return common + `<p class="hint">You will land on the ${esc(Orchid.levelLabel(st.level))} board, empty and ready to fill.</p>`;
+  if (st.role === "teacher") return common + `
+    <div class="row">
+      <div class="field"><label for="number">Teacher number</label>
+        <input class="inp mono" id="number" data-f="number" value="${esc(form.number)}" placeholder="Optional" inputmode="numeric"></div>
+      <div class="field"><label for="subject">Learning area</label>
+        <input class="inp" id="subject" data-f="subject" value="${esc(form.subject)}" placeholder="Mathematics"></div>
+    </div>
+    ${pick("advisory", "Section you advise", form.advisory, sections, "Leave blank if none")}
+    <div class="note">The admin confirms you before your program appears. You can sign in and wait.</div>`;
+  return common + `
+    ${pick("section", "Section", form.section, sections, sections.length ? sections[0] : "Mango")}
+    <div class="field"><label for="gender">Sex</label>
+      <select class="inp" id="gender" data-f="gender">
+        <option value=""${form.gender ? "" : " selected"}>Prefer not to say</option>
+        <option value="Male"${form.gender === "Male" ? " selected" : ""}>Male</option>
+        <option value="Female"${form.gender === "Female" ? " selected" : ""}>Female</option>
+      </select></div>
+    <div class="note">Your adviser adds you to the class list. Your section's week shows up straight away.</div>`;
+}
+
+/* ---------- writing the registry, then signing in ---------- */
+function joinNew() {
+  const name = Orchid.norm(form.name);
+  if (!name) { st.err = "Type your full name."; return draw(); }
+  const d = reg();
+  const list = st.role === "admin" ? d.admins : st.role === "teacher" ? d.teachers : d.students;
+  const dup = list.find(p => p.school === st.school && p.level === st.level && Orchid.same(p.name, name));
+  if (dup) { st.who = dup.id; return signInExisting(); }   // already on the list: sign them back in
+  let person;
+  if (st.role === "admin") person = { id: Orchid.uid("ADM", d.admins), school: st.school, name, level: st.level, joinedAt: Date.now() };
+  else if (st.role === "teacher") person = { id: Orchid.uid("T", d.teachers), school: st.school, name, number: Orchid.norm(form.number),
+    level: st.level, subject: Orchid.norm(form.subject), advisory: Orchid.norm(form.advisory), section: "", status: "pending", joinedAt: Date.now() };
+  else person = { id: Orchid.uid("STU", d.students), school: st.school, name, level: st.level, section: Orchid.norm(form.section),
+    gender: form.gender, enrolled: false, enrolledBy: "", joinedAt: Date.now() };
+  list.push(person);
+  Orchid.save(d);
+  st.who = person.id;
+  signInExisting();
+}
+function signInExisting() {
+  if (!st.who || st.who === "new") { st.err = "Pick your name."; return draw(); }
+  Orchid.signIn({ role: st.role, id: st.who, school: st.school, level: st.level });
+  location.href = Orchid.home();
+}
+
+/* ---------- start ----------
+   A link can point straight at a step: ?school=…&level=…&role=teacher skips what it already says. */
+(function start() {
+  const p = new URLSearchParams(location.search);
+  const school = p.get("school"), level = Number(p.get("level")), role = p.get("role");
+  if (school && schoolOf(school)) { st.school = school; st.step = 1; }
+  if (role && ROLES.some(r => r.id === role)) { st.role = role; st.step = Math.max(st.step, 2); }
+  if (level && LEVELS.includes(level)) { st.level = level; st.step = Math.max(st.step, 3); }
+  if (!(st.school && st.role && st.level)) st.step = st.school ? (st.role ? 2 : 1) : 0;
+  draw();
+})();
+</script>
+</body>
+</html>

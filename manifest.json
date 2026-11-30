@@ -1,0 +1,23 @@
+{
+  "id": "./",
+  "name": "Orchid",
+  "short_name": "Orchid",
+  "description": "One platform for the entire school: the class program, every teacher's week and every student's schedule.",
+  "start_url": "Orchid-join.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F4F5F3",
+  "theme_color": "#F4F5F3",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ],
+  "shortcuts": [
+    { "name": "Class program board", "short_name": "Board", "url": "Orchid-admin.html" },
+    { "name": "My program", "short_name": "Teacher", "url": "Orchid-teacher.html" },
+    { "name": "My schedule", "short_name": "Student", "url": "Orchid-student.html" }
+  ]
+}

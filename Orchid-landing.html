@@ -1,0 +1,962 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orchid · One platform for the entire school</title>
+<meta name="description" content="Orchid brings a school's scattered work together: the class program, every teacher's week, every student's schedule and the section's materials, in one place that opens in a browser.">
+<meta name="theme-color" content="#fdfbff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0c0913" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<script>if ("serviceWorker" in navigator && location.protocol.startsWith("http")) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400..700&family=Google+Sans+Code:wght@400..600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#fdfbff; --fg:#191324; --muted:#6b6280; --muted-bg:#f5f1fb; --border:#e8e2f3; --ring:#7c3aed;
+  --card:#ffffff; --dayhead:#faf7fe; --shadow:rgba(59,22,110,.16);
+  /* purple carries structure (calls to action, focus, section labels, the forward flow);
+     pink marks what is live (the dots, and the work coming back from the student) */
+  --violet:#6d28d9; --on-violet:#ffffff; --violet-soft:#f4edff; --pink:#ec4899;
+  --sans:"Google Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --mono:"Google Sans Code",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#0c0913; --fg:#f6f3fb; --muted:#9d94b0; --muted-bg:#171227; --border:#2a2140; --ring:#a78bfa; --card:#120e1d; --dayhead:#171227; --shadow:rgba(0,0,0,.65);
+    --violet:#a78bfa; --on-violet:#19102e; --violet-soft:#1c1430; --pink:#f472b6; color-scheme:dark}
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 var(--sans);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--ring);outline-offset:3px;border-radius:999px}
+::selection{background:var(--violet);color:var(--on-violet)}
+h1,h2,h3{margin:0;font-weight:500;letter-spacing:-.02em;text-wrap:balance}
+p{margin:0}
+img,iframe{max-width:100%}
+
+.wrap{max-width:1440px;margin:0 auto;padding:0 20px}
+@media (min-width:640px){.wrap{padding:0 32px}}
+@media (min-width:1024px){.wrap{padding:0 40px}}
+section{position:relative;scroll-margin-top:96px}
+.stage{padding:72px 0}
+@media (min-width:640px){.stage{padding:88px 0}}
+.stage.tight{padding-top:0}
+
+/* buttons: pills, one solid and one outlined */
+.btn{display:inline-flex;align-items:center;justify-content:center;height:48px;padding:0 28px;border-radius:999px;font-size:14px;font-weight:500;line-height:1;border:1px solid transparent;white-space:nowrap;cursor:pointer;transition:opacity .15s,background .15s;text-decoration:none}
+.btn.primary{background:var(--violet);color:var(--on-violet)}
+.btn.primary:hover{opacity:.82}
+.btn.outline{border-color:var(--border);color:var(--fg);background:transparent}
+.btn.outline:hover{background:var(--violet-soft);border-color:color-mix(in srgb,var(--violet) 32%,var(--border))}
+.btn.sm{height:40px;padding:0 18px;font-size:13px}
+
+/* nav: a small vertical rail, pinned to the middle of the left edge */
+.nav{position:fixed;left:0;top:50%;transform:translateY(-50%);z-index:50;display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:0 20px;pointer-events:none}
+@media (min-width:640px){.nav{padding:0 24px}}
+@media (min-width:1024px){.nav{padding:0 32px}}
+.nav > *{pointer-events:auto}
+.pill{position:relative;display:inline-flex;flex-direction:column;align-items:stretch}
+.brand{display:inline-flex;align-items:center;gap:9px;font-weight:500;font-size:15px;letter-spacing:-.01em;padding-right:14px}
+.glyph{--dot:4px;--gap:1px;display:inline-grid;grid-template-columns:repeat(3,var(--dot));gap:var(--gap)}
+.glyph i{width:var(--dot);height:var(--dot);background:var(--fg)}
+.glyph i.g{background:var(--pink)}
+.glyph i:nth-child(3){background:var(--violet)}
+.glyph i:nth-child(5){background:color-mix(in oklab,var(--violet),var(--pink))}
+.nav-links{display:flex;flex-direction:column;align-items:stretch;gap:3px}
+/* the fixed line box means the bigger current-section text does not nudge the others down */
+.nav-links a{padding:6px 0;font-size:13px;line-height:22px;font-weight:400;color:var(--muted);white-space:nowrap;transition:color .15s,font-size .15s}
+.nav-links a:hover{color:var(--fg)}
+/* the rail marks the section you are reading */
+.nav-links a[aria-current]{color:var(--violet);font-weight:500;font-size:15px}
+.nav .btn{height:34px;padding:0 16px;font-size:13px}
+.menu{display:none;align-items:center;gap:8px;height:30px;padding:0 10px;border:0;background:transparent;border-radius:999px;font-size:13px;font-weight:500;cursor:pointer}
+.menu i{position:relative;width:14px;height:10px;display:block}
+.menu i::before,.menu i::after{content:"";position:absolute;left:0;right:0;height:1.5px;background:currentColor;transition:transform .2s,top .2s}
+.menu i::before{top:0}.menu i::after{top:8.5px}
+.menu[aria-expanded="true"] i::before{top:4px;transform:rotate(45deg)}
+.menu[aria-expanded="true"] i::after{top:4px;transform:rotate(-45deg)}
+/* narrow screens: the rail folds back into a small bar at the top left */
+@media (max-width:980px){
+  .nav{flex-direction:row;align-items:center;top:14px;transform:none;gap:8px;padding:0 20px}
+  .pill{flex-direction:row;align-items:center;height:40px;padding:0 6px;border:1px solid var(--border);border-radius:999px;
+    background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+  .nav-links{display:none;position:absolute;top:48px;left:0;min-width:210px;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:18px;box-shadow:0 24px 48px -24px var(--shadow)}
+  .nav-links.open{display:flex}
+  .nav-links a{padding:11px 14px;font-size:14px}
+  .nav-links a[aria-current]{font-size:16px}
+  .menu{display:inline-flex}
+}
+/* wide screens: leave the rail its own column so it never sits on the content */
+@media (min-width:981px){body{padding-left:184px}.nav{gap:18px}}
+
+/* hero: one centred statement, the whole school named in it */
+.hero{min-height:max(560px,92svh);display:flex;align-items:center;padding:104px 0 72px;text-align:center}
+.hero-in{max-width:980px;margin:0 auto}
+.hero .mark{--dot:10px;--gap:3px;margin-bottom:24px}
+@media (min-width:640px){.hero .mark{--dot:12px;--gap:4px;margin-bottom:30px}}
+.hero h1{font-size:clamp(56px,15vw,72px);line-height:.92;letter-spacing:-.045em}
+@media (min-width:640px){.hero h1{font-size:clamp(72px,10vw,128px)}}
+.hero .tag{margin:18px auto 0;font-size:clamp(21px,5vw,26px);font-weight:500;letter-spacing:-.02em;line-height:1.15;text-wrap:balance}
+@media (min-width:640px){.hero .tag{margin-top:22px;font-size:clamp(26px,3.2vw,40px)}}
+.hero .lede{margin:22px auto 0;max-width:54ch;font-size:17px;line-height:1.55;color:var(--muted)}
+@media (min-width:640px){.hero .lede{font-size:18px}}
+.hero .cta{display:flex;gap:12px;margin-top:36px;flex-wrap:wrap;justify-content:center}
+
+/* the scroll arrow that carries the narrative from one section to the next */
+.arrow{display:flex;justify-content:center;padding:8px 0 0;color:var(--violet)}
+.arrow span{font-size:20px;line-height:1}
+@media (prefers-reduced-motion:no-preference){.arrow span{animation:drift 2.4s ease-in-out infinite}}
+@keyframes drift{0%,100%{transform:translateY(0);opacity:.45}50%{transform:translateY(6px);opacity:1}}
+
+/* eyebrow above a section heading */
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--violet);margin-bottom:20px}
+
+/* section heads and text grids */
+.head{max-width:780px}
+.head h2{font-size:clamp(30px,4.5vw,52px);line-height:1.05}
+.head h2 .dim{display:block;color:var(--muted)}
+.head p:not(.eyebrow){margin-top:20px;max-width:60ch;font-size:17px;line-height:1.5;color:var(--muted)}
+.head.center{margin:0 auto;text-align:center}
+.head.center p{margin-left:auto;margin-right:auto}
+.points{list-style:none;padding:0;margin:44px 0 0;display:grid;gap:32px}
+.points{grid-template-columns:repeat(4,1fr);margin-top:40px}
+/* six items read better as two rows of three than four-plus-two */
+#practice .points{grid-template-columns:repeat(3,1fr)}
+.points li{min-width:0}
+.points p{margin-top:12px;font-size:15.5px;line-height:1.55;color:var(--muted)}
+.points h3{font-size:17px;font-weight:500;letter-spacing:-.01em}
+.points p{margin-top:8px;font-size:15px}
+@media (max-width:900px){.points{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:520px){.points{grid-template-columns:1fr}}
+
+/* the one-line statement */
+.statement{padding:48px 0 96px}
+@media (min-width:640px){.statement{padding:64px 0 128px}}
+.statement p:not(.eyebrow){max-width:900px;font-size:clamp(24px,3.2vw,40px);line-height:1.2;letter-spacing:-.02em;font-weight:500;text-wrap:balance}
+.statement p span{color:var(--muted)}
+
+/* the problem: six tools in six boxes, none of them talking to each other */
+.scatter{list-style:none;padding:0;margin:40px 0 0;display:grid;grid-template-columns:repeat(3,1fr);gap:40px 32px}
+.scatter li{min-width:0}
+.scatter b{display:block;font-size:17px;font-weight:500;letter-spacing:-.01em}
+.scatter span{display:block;margin-top:8px;font-size:14.5px;line-height:1.5;color:var(--muted)}
+/* each tool carries its own hue: six colours that agree with nothing is the point of this row */
+.scatter li{--h:220;--s:12}
+.scatter .tag{
+  --chip-bg:hsl(var(--h) calc(var(--s) * 1%) 96.5%);
+  --chip-bd:hsl(var(--h) calc(var(--s) * 1%) 81%);
+  --chip-badge:hsl(var(--h) calc(var(--s) * 1%) 90%);
+  --chip-fg:hsl(var(--h) calc(var(--s) * 1%) 27%);
+  display:inline-flex;align-items:center;gap:9px;margin:0 0 16px;padding:4px 13px 4px 4px;
+  border:1px solid var(--chip-bd);border-radius:999px;background:var(--chip-bg);color:var(--chip-fg);
+  font-family:var(--sans);font-size:12px;font-weight:500;letter-spacing:.05em;text-transform:uppercase}
+.scatter .tag svg{box-sizing:border-box;flex:none;width:24px;height:24px;padding:4px;border-radius:8px;
+  background:var(--chip-badge);fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+@media (prefers-color-scheme:dark){
+  .scatter .tag{
+    --chip-bg:hsl(var(--h) calc(var(--s) * .45%) 13%);
+    --chip-bd:hsl(var(--h) calc(var(--s) * .5%) 31%);
+    --chip-badge:hsl(var(--h) calc(var(--s) * .5%) 21%);
+    --chip-fg:hsl(var(--h) calc(var(--s) * .85%) 73%)}
+}
+@media (max-width:900px){.scatter{grid-template-columns:1fr 1fr}}
+@media (max-width:520px){.scatter{grid-template-columns:1fr}}
+
+/* three users, three cards */
+.trio{list-style:none;padding:0;margin:40px 0 0;display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.trio li{border:1px solid var(--border);border-radius:20px;padding:32px 28px;background:var(--card);min-width:0;display:flex;flex-direction:column}
+.trio .who{font-family:var(--mono);font-size:11.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.trio h3{margin-top:16px;font-size:24px;line-height:1.15}
+.trio > li > p{margin-top:14px;font-size:15.5px;line-height:1.55;color:var(--muted)}
+.trio ul{list-style:none;padding:0;margin:24px 0 0;display:grid;gap:10px;font-size:14.5px;color:var(--muted)}
+.trio ul li{position:relative;padding-left:20px;line-height:1.5}
+.trio ul li::before{content:"";position:absolute;left:0;top:8px;width:6px;height:6px;border-radius:50%;background:var(--pink)}
+.trio .go{margin-top:24px;padding-top:20px;border-top:1px solid var(--border);font-size:14px;font-weight:500}
+.trio .go a{display:inline-flex;align-items:center;gap:8px}
+.trio .go a:hover{opacity:.65}
+@media (max-width:980px){.trio{grid-template-columns:1fr}}
+
+/* how it works: four steps with arrows between them */
+/* the chain: three roles, what each hands on, and what comes back. The words below it say the same
+   thing, so the drawing steps aside on a narrow screen rather than shrinking into nothing. */
+.chain{margin:40px 0 0;padding:0}
+.chain svg{display:block;width:100%;height:auto}
+.chain rect{fill:var(--card);stroke:var(--border);stroke-width:1.5}
+.chain .ch-role{font-family:var(--mono);font-size:13px;letter-spacing:.09em;fill:var(--muted)}
+.chain .ch-name{font-family:var(--sans);font-size:22px;font-weight:500;letter-spacing:-.01em;fill:var(--fg)}
+.chain .ch-note{font-family:var(--sans);font-size:14px;fill:var(--muted)}
+.chain .ch-line{color:var(--violet)}
+.chain .ch-line path{fill:none;stroke:currentColor;stroke-width:1.8}
+.chain .ch-line text{font-family:var(--mono);font-size:13px;letter-spacing:.02em;fill:var(--fg)}
+.chain .ch-soft{color:var(--muted)}
+.chain .ch-back{color:var(--pink)}
+.chain .ch-soft path{stroke-dasharray:5 5}
+.chain .ch-soft text,.chain .ch-back text{fill:var(--muted)}
+.chain figcaption{margin-top:20px;font-size:15px;line-height:1.5;color:var(--muted);max-width:60ch}
+@media (max-width:860px){.chain{display:none}}
+
+.flow{list-style:none;padding:0;margin:40px 0 0;display:grid;grid-template-columns:repeat(4,1fr);gap:16px;align-items:stretch;counter-reset:step}
+.flow li{position:relative;border:1px solid var(--border);border-radius:16px;padding:24px 22px;background:var(--card);min-width:0}
+.flow li + li::before{content:"→";position:absolute;left:-14px;top:50%;transform:translate(-50%,-50%);color:var(--muted);font-size:15px;line-height:1}
+.flow .who{font-family:var(--mono);font-size:11.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.flow h3{margin-top:14px;font-size:18px;line-height:1.25}
+.flow p{margin-top:10px;font-size:14.5px;line-height:1.5;color:var(--muted)}
+@media (max-width:1000px){.flow{grid-template-columns:1fr 1fr;gap:20px}.flow li + li::before{display:none}}
+@media (max-width:520px){.flow{grid-template-columns:1fr}}
+
+/* the real problem: a before card, an arrow, an after card */
+@media (max-width:900px){.split{grid-template-columns:1fr;gap:20px}.split .to{transform:rotate(90deg)}}
+
+/* the real pages, embedded */
+.live{position:relative;margin-top:40px;border:1px solid var(--border);border-radius:20px;background:var(--card);overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.04),0 32px 64px -32px var(--shadow)}
+.live-bar{display:flex;align-items:center;gap:14px;padding:14px 16px 14px 20px;border-bottom:1px solid var(--border);font-size:14px;color:var(--muted);flex-wrap:wrap}
+.live-bar b{font-weight:500;color:var(--fg)}
+.live-bar span:nth-child(2){flex:1;min-width:0}
+.live-dot{width:8px;height:8px;border-radius:50%;background:var(--pink);flex:none}
+.live .frame{--z:.75;height:min(72vh,800px);overflow:hidden;background:#fff}
+.live iframe{display:block;width:calc(100% / var(--z));height:calc(100% / var(--z));border:0;background:#fff;transform:scale(var(--z));transform-origin:0 0;max-width:none}
+.live.person .frame{--z:.68;height:min(70vh,740px)}
+.nudge{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);width:min(720px,calc(100% - 32px));display:flex;align-items:center;gap:14px;padding:14px 14px 14px 20px;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(12px);border:1px solid var(--border);border-radius:20px;box-shadow:0 1px 2px rgba(0,0,0,.06),0 24px 48px -20px var(--shadow);font-size:14px;color:var(--muted);z-index:3;animation:rise .32s cubic-bezier(.2,.8,.2,1)}
+.nudge[hidden]{display:none}
+.nudge .nudge-t{flex:1;min-width:0;line-height:1.45}
+.nudge b{font-weight:500;color:var(--fg)}
+@keyframes rise{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}
+@media (prefers-reduced-motion:reduce){.nudge{animation:none}}
+@media (max-width:640px){.nudge{flex-wrap:wrap}.nudge .nudge-t{flex-basis:100%}}
+@media (max-width:520px){.live .frame{height:62vh}}
+
+/* who is looking: pill chips that swap the frame */
+.tswitch{display:flex;align-items:center;gap:12px;padding:12px 16px 12px 20px;border-bottom:1px solid var(--border);flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.tswitch[hidden]{display:none}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px;border-radius:999px;border:1px solid var(--border);background:transparent;font-size:13px;font-weight:500;color:var(--fg);cursor:pointer;transition:background .15s,color .15s,border-color .15s}
+.chip:hover{background:var(--muted-bg)}
+.chip small{font-size:12px;font-weight:400;opacity:.6}
+.chip[aria-selected="true"]{background:var(--violet);color:var(--on-violet);border-color:var(--violet)}
+.tswitch .rest{margin-left:auto}
+
+/* board mock (the playable week and the rules demo) */
+.board{position:relative;border:1px solid var(--border);background:var(--card);border-radius:16px;overflow:hidden;max-width:100%;box-shadow:0 1px 2px rgba(0,0,0,.04),0 32px 64px -32px var(--shadow)}
+.board .top{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--border);font-size:12.5px}
+.board .top .seg,.board .top .sec{white-space:nowrap;flex:none}
+.board .top .seg{display:flex;border:1px solid var(--border);border-radius:999px;overflow:hidden;padding:2px}
+.board .top .seg span{padding:3px 10px;border-radius:999px;color:var(--muted)}
+.board .top .seg span.on{background:var(--fg);color:var(--bg)}
+.board .top .sec{display:flex;align-items:center;gap:7px;font-weight:500}
+.board .top .sec i{width:9px;height:9px;border-radius:50%;background:hsl(38 70% 55%)}
+.board .top .sp{flex:1}
+.board .top .cards{display:flex;gap:5px;flex-wrap:wrap}
+.board .top .cards b{font-weight:500;font-size:11.5px;padding:4px 10px;border-radius:999px;border:1px solid var(--border);color:var(--muted);cursor:grab;touch-action:none;user-select:none;transition:border-color .15s,color .15s}
+.board .top .cards b:hover{border-color:var(--fg);color:var(--fg)}
+.board .scroll{overflow-x:auto}
+.grid{display:grid;min-width:520px;grid-template-columns:52px repeat(var(--cols,5),1fr);grid-template-rows:repeat(var(--rows,28),9px);position:relative;font-size:10.5px}
+.grid .dh{grid-row:1/span 3;display:flex;align-items:center;padding:0 10px;font-weight:500;font-size:12px;border-bottom:1px solid var(--border);border-left:1px solid var(--border)}
+.grid .dh.t{border-left:0;background:transparent}
+.grid .tm{grid-column:1;color:var(--muted);font-family:var(--mono);font-size:9.5px;padding:0 8px;text-align:right;transform:translateY(-6px);font-variant-numeric:tabular-nums}
+.grid .ln{grid-column:2/-1;border-top:1px solid var(--border);opacity:.7}
+.grid .col{border-left:1px solid var(--border);grid-row:4/-1}
+.grid .brk{grid-column:2/-1;background:repeating-linear-gradient(-45deg,transparent 0 6px,color-mix(in srgb,var(--fg) 6%,transparent) 6px 8px);display:flex;align-items:center;padding-left:10px;color:var(--muted);font-size:10px;z-index:1}
+.blk{margin:1px 3px 0;border-radius:6px;padding:3px 7px;line-height:1.25;overflow:hidden;z-index:2;border:1px solid transparent;font-weight:500}
+.blk small{display:block;font-weight:400;font-size:10px;opacity:.75;margin-top:1px}
+.blk.faded{opacity:.42}
+.board .foot{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:9px 14px;border-top:1px solid var(--border);font-size:11.5px;color:var(--muted)}
+.play .blk[data-id]{cursor:grab;touch-action:none;user-select:none}
+.play .blk[data-id].lift{opacity:.35}
+.blk.ghost{background:transparent!important;border:1px dashed var(--fg);color:var(--muted);z-index:3;pointer-events:none}
+.blk.ghost.bad{border-color:#d33;color:#d33;background:rgba(221,51,51,.06)!important}
+.blk.drop{animation:pop .26s cubic-bezier(.2,.9,.3,1.3)}
+@keyframes pop{from{transform:scale(.92)}to{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.blk.drop{animation:none}}
+body.dragging{cursor:grabbing}body.dragging *{cursor:grabbing!important}
+.board .bin{position:absolute;left:0;right:0;bottom:0;padding:10px 12px;background:#d33;color:#fff;font-size:12px;text-align:center;z-index:5;display:none}
+.board .bin.on{display:block}
+.board .toast{position:absolute;left:50%;bottom:48px;transform:translateX(-50%);background:var(--fg);color:var(--bg);font-size:12.5px;padding:9px 12px 9px 14px;border-radius:999px;z-index:6;display:flex;gap:14px;align-items:center;white-space:nowrap;box-shadow:0 8px 20px -10px rgba(0,0,0,.5)}
+.board .toast[hidden]{display:none}
+.board .toast button,.board .foot button{border:0;background:none;cursor:pointer;padding:0}
+.board .toast button{font-weight:500;text-decoration:underline;text-underline-offset:3px}
+.board .foot button{color:var(--muted);text-decoration:underline;text-underline-offset:2px}
+.board .foot button:hover{color:var(--fg)}
+.board .foot .save.busy{color:var(--fg)}
+.board .foot .msg{color:#d33}
+.playable{max-width:1040px;margin:40px auto 0}
+.playable .cap{margin-top:16px;font-size:14px;color:var(--muted);text-align:center}
+
+/* the rules demo */
+@keyframes shake{0%,100%{translate:0}25%{translate:-3px}50%{translate:3px}75%{translate:-2px}}
+@media (prefers-reduced-motion:reduce){.demo .cur,.demo .blk.carry,.demo .hint{display:none}.demo .blk.ghost.shake{animation:none}}
+
+/* keep what you have: a two-column table */
+
+/* the pilot, in numbers */
+.proof{list-style:none;padding:0;margin:40px 0 0;display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+.proof li{padding:32px 24px 32px 0}
+.proof li + li{border-left:1px solid var(--border);padding-left:24px}
+.proof .n{font-size:clamp(40px,5vw,64px);font-weight:500;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
+.proof .l{margin-top:10px;font-size:14px;color:var(--muted)}
+@media (max-width:900px){.proof{grid-template-columns:repeat(2,1fr)}.proof li:nth-child(3){border-left:0;padding-left:0;border-top:1px solid var(--border)}.proof li:nth-child(4){border-top:1px solid var(--border)}}
+.midcta{display:flex;gap:12px;flex-wrap:wrap;margin-top:40px}
+
+/* questions: an accordion */
+.faq-list{max-width:820px;margin:36px auto 0;border-top:1px solid var(--border)}
+.faq-list details{border-bottom:1px solid var(--border)}
+.faq-list summary{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:24px 0;font-size:17px;font-weight:500;letter-spacing:-.01em;cursor:pointer;list-style:none}
+.faq-list summary::-webkit-details-marker{display:none}
+.faq-list summary::after{content:"";flex:none;width:12px;height:12px;background:
+  linear-gradient(currentColor,currentColor) center/12px 1.5px no-repeat,
+  linear-gradient(currentColor,currentColor) center/1.5px 12px no-repeat;transition:transform .2s}
+.faq-list details[open] summary::after{transform:rotate(45deg)}
+.faq-list details p{max-width:70ch;padding:0 40px 24px 0;font-size:15.5px;line-height:1.6;color:var(--muted)}
+.head .write{margin-top:20px;font-size:17px;color:var(--muted)}
+
+/* closing */
+.end{padding:0 0 96px;text-align:center}
+@media (min-width:640px){.end{padding-bottom:96px}}
+.end h2{margin:0 auto;max-width:18ch;font-size:clamp(32px,5vw,58px);line-height:1.08}
+.end p{margin:20px auto 0;max-width:52ch;font-size:17px;color:var(--muted)}
+.end .cta{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:36px}
+
+/* footer */
+footer{border-top:1px solid var(--border);padding:64px 0 40px;font-size:14px}
+.foot-grid{display:grid;grid-template-columns:1.6fr repeat(3,1fr);gap:40px}
+.foot-brand .brand{padding:0;font-size:16px}
+.foot-brand p{margin-top:16px;color:var(--muted);max-width:30ch}
+.foot-brand .cta{display:flex;gap:10px;margin-top:24px;flex-wrap:wrap}
+.foot-col h3{font-size:14px;font-weight:500;letter-spacing:-.01em}
+.foot-col ul{list-style:none;padding:0;margin:16px 0 0;display:grid;gap:10px}
+.foot-col a{color:var(--muted);transition:color .15s}
+.foot-col a:hover{color:var(--violet)}
+.foot-bottom{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:56px;padding-top:24px;border-top:1px solid var(--border);font-size:13px;color:var(--muted)}
+@media (max-width:900px){.foot-grid{grid-template-columns:1fr 1fr}.foot-brand{grid-column:1/-1}}
+@media (max-width:520px){.foot-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<nav class="nav" aria-label="Site">
+  <div class="pill">
+    <div class="nav-links" id="navLinks">
+      <a href="#users">Who it's for</a>
+      <a href="#how">How it works</a>
+      <a href="#scheduling">Scheduling</a>
+      <a href="#pilot">Pilot</a>
+      <a href="#faq">Questions</a>
+    </div>
+    <button type="button" class="menu" id="menu" aria-expanded="false" aria-controls="navLinks"><i aria-hidden="true"></i>Menu</button>
+  </div>
+  <a class="btn primary" href="Orchid-join.html">Request a demo</a>
+</nav>
+
+<main id="top">
+
+<!-- HERO -->
+<section class="hero">
+  <div class="wrap hero-in">
+    <span class="glyph mark" aria-hidden="true"><i></i><i></i><i class="g"></i><i></i><i class="g"></i><i></i><i class="g"></i><i></i><i></i></span>
+    <h1>Orchid</h1>
+    <p class="tag">One School. One Platform</p>
+    <p class="lede">From everyday classroom management to learning continuity during disruptions.</p>
+    <div class="cta">
+      <a class="btn primary" href="Orchid-join.html">Request a demo</a>
+      <a class="btn outline" href="#how">See how it works</a>
+    </div>
+  </div>
+</section>
+
+<div class="arrow" aria-hidden="true"><span>↓</span></div>
+
+<!-- THE PROBLEM -->
+<section id="problem" class="stage">
+  <div class="wrap">
+    <div class="head">
+      <p class="eyebrow">The problem</p>
+      <h2>School work is scattered.</h2>
+      <p>Nothing is missing, exactly. It is just spread across six places that don't know about each other. A teacher with five sections is running five parallel schools, and keeps the map in their head.</p>
+    </div>
+    <ul class="scatter" aria-label="Where a school's work lives today">
+      <li style="--h:214;--s:78"><span class="tag"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h2v4l5-4h8a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2Z"/></svg>Announcements</span><b>Messenger</b><span>A group chat per section, per subject, per committee. The important post is four days up the thread.</span></li>
+      <li style="--h:14;--s:72"><span class="tag"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="4" width="15" height="17.5" rx="2.5"/><rect x="9" y="1.5" width="6" height="4.5" rx="1.5"/><path d="M8.5 11.5h7M8.5 15.5h4"/></svg>Collecting</span><b>Google Forms</b><span>One form per activity, each with its own link, each link pasted into a different chat.</span></li>
+      <li style="--h:38;--s:82"><span class="tag"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5a2 2 0 0 1 2-2h4.2l2.1 2.6H19a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg>Files</span><b>Google Drive</b><span>Folders inside folders. Nobody is sure which copy of the module is the current one.</span></li>
+      <li style="--h:145;--s:55"><span class="tag"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M3.5 14.5h17M9.5 9.5v10"/></svg>Records</span><b>Spreadsheets</b><span>The class list, the program, the attendance, the grades. All separate, all typed twice.</span></li>
+      <li style="--h:225;--s:10"><span class="tag"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 2.5h6.5l5 5v14a1.5 1.5 0 0 1-1.5 1.5h-10A1.5 1.5 0 0 1 5 21.5v-17a2 2 0 0 1 1.5-2Z"/><path d="M13 2.5v5h5"/></svg>Everything else</span><b>Paper</b><span>The printed program on the faculty board, out of date since the last reassignment.</span></li>
+      <li style="--h:182;--s:60"><span class="tag"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="13" height="12" rx="2.5"/><path d="M15.5 10.5 21.5 7.3v9.4l-6-3.2Z"/></svg>Meeting</span><b>Video meetings</b><span>A link in a chat that expires, for a class that has no record it happened.</span></li>
+    </ul>
+  </div>
+</section>
+
+<div class="arrow" aria-hidden="true"><span>↓</span></div>
+
+<!-- THE SOLUTION -->
+<section id="solution" class="statement">
+  <div class="wrap">
+    <p class="eyebrow">The solution</p>
+    <p>Orchid brings the school together. <span>One program, one place to find it, and the same week in front of the admin who builds it, the teacher who teaches it and the student who shows up for it.</span></p>
+  </div>
+</section>
+
+<div class="arrow" aria-hidden="true"><span>↓</span></div>
+
+<!-- THREE USERS -->
+<section id="users" class="stage">
+  <div class="wrap">
+    <div class="head">
+      <p class="eyebrow">Three users</p>
+      <h2>Teachers. Students. Administrators.<span class="dim">The same school, three doors into it.</span></h2>
+      <p>Nobody is handed a system meant for somebody else. Each person opens one page and sees the part of the school that is theirs — and only that part.</p>
+    </div>
+    <ul class="trio">
+      <li>
+        <span class="who">Teachers</span>
+        <h3>Their own week, and the sections in it</h3>
+        <p>Open one page, pick your name once, and your classes are there — coloured by section, with today tinted and a line across the current time.</p>
+        <ul>
+          <li>Only the classes they teach</li>
+          <li>Adviser, room, head count and the class roster for each section</li>
+          <li>The other subject teachers in that section, and their hours</li>
+          <li>Read only, so the school's program can't be changed by accident</li>
+        </ul>
+        <p class="go"><a href="Orchid-teacher.html">Open a teacher's page →</a></p>
+      </li>
+      <li>
+        <span class="who">Students</span>
+        <h3>The week of their section, with now and next</h3>
+        <p>A learner opens one page, picks their name once, and sees their section's week: every subject, who teaches it, and where it meets.</p>
+        <ul>
+          <li>A Today card naming the class that is on and the one after it</li>
+          <li>Every subject teacher, with the adviser tagged</li>
+          <li>The class list, with the student marked</li>
+          <li>Always the current program — nothing to refresh, nothing to break</li>
+        </ul>
+        <p class="go"><a href="Orchid-student.html">Open a student's page →</a></p>
+      </li>
+      <li>
+        <span class="who">Administrators</span>
+        <h3>The board the whole school runs on</h3>
+        <p>The program is built by dragging subject-and-teacher cards onto a week. Clashes are refused as you build, not found afterwards.</p>
+        <ul>
+          <li>Every section and every teacher, checked on every drop</li>
+          <li>Setup holds the roster: sections, rooms, subjects, breaks, the day window</li>
+          <li>Save changes once and every teacher and student page follows</li>
+          <li>Export the whole school year as a single JSON file</li>
+        </ul>
+        <p class="go"><a href="Orchid-admin.html">Open the board →</a></p>
+      </li>
+    </ul>
+
+    <div class="live" id="livePanel">
+      <div class="live-bar">
+        <span class="live-dot" aria-hidden="true"></span>
+        <span id="liveBlurb"></span>
+        <a class="btn outline sm" id="liveOpen" href="Orchid-admin.html" target="_blank" rel="noopener">Open in its own tab</a>
+      </div>
+      <div class="tswitch">
+        <span>Looking as</span>
+        <div class="chips" id="roleChips" role="tablist" aria-label="Whose page to preview"></div>
+      </div>
+      <div class="tswitch" id="whoRow" hidden>
+        <span id="whoLabel">Signed in as</span>
+        <div class="chips" id="whoChips" role="tablist" aria-label="Who to preview"></div>
+        <span class="rest" id="whoRest"></span>
+      </div>
+      <div class="frame"><iframe id="liveFrame" title="The page this person opens" loading="lazy" src="Orchid-admin.html"></iframe></div>
+      <div class="nudge" id="nudge" hidden role="dialog" aria-label="Open the board in a new tab?">
+        <span class="live-dot" aria-hidden="true"></span>
+        <span class="nudge-t"><b>Getting the hang of it?</b> The full board has more room for the tray, the day views and Setup. Your changes so far come with you.</span>
+        <a class="btn primary sm" href="Orchid-admin.html" target="_blank" rel="noopener" id="nudgeOpen">Open in a new tab</a>
+        <button type="button" class="btn outline sm" id="nudgeStay">Keep playing here</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="arrow" aria-hidden="true"><span>↓</span></div>
+
+<!-- HOW IT WORKS -->
+<section id="how" class="stage">
+  <div class="wrap">
+    <div class="head">
+      <p class="eyebrow">How it works</p>
+      <h2>Admin → Teacher → Student → Teacher</h2>
+      <p>One loop, and it closes. The admin builds the week, the teacher receives it, the student opens it, and what the student does comes back to the teacher — without a single link being pasted into a chat.</p>
+    </div>
+
+    <!-- the chain itself: who hands what to whom, and what comes back -->
+    <figure class="chain" aria-labelledby="chainCap">
+      <svg viewBox="0 0 1200 420" role="img" aria-label="Admin builds the class program. The teacher receives their classes from it and posts lessons and quizzes. The student opens their section's week and hands work back to the teacher. The same program reaches the student directly.">
+        <defs>
+          <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0 0 10 5 0 10z" fill="currentColor" style="fill:context-stroke"/>
+          </marker>
+        </defs>
+
+        <!-- the week's program reaches the student straight off the board, not only through the teacher -->
+        <g class="ch-line ch-soft">
+          <path d="M200 120 V54 H1000 V120" marker-end="url(#ar)"/>
+          <text x="600" y="38" text-anchor="middle">the same week, straight to the student</text>
+        </g>
+
+        <g class="ch-box"><rect x="80" y="120" width="240" height="128" rx="18"/></g>
+        <text class="ch-role" x="200" y="158" text-anchor="middle">ADMIN</text>
+        <text class="ch-name" x="200" y="192" text-anchor="middle">Builds the week</text>
+        <text class="ch-note" x="200" y="220" text-anchor="middle">Sections, subjects,</text>
+        <text class="ch-note" x="200" y="238" text-anchor="middle">teachers, the timetable</text>
+
+        <g class="ch-box"><rect x="480" y="120" width="240" height="128" rx="18"/></g>
+        <text class="ch-role" x="600" y="158" text-anchor="middle">TEACHER</text>
+        <text class="ch-name" x="600" y="192" text-anchor="middle">Teaches it</text>
+        <text class="ch-note" x="600" y="220" text-anchor="middle">Their sections, read only.</text>
+        <text class="ch-note" x="600" y="238" text-anchor="middle">Posts work, marks it back</text>
+
+        <g class="ch-box"><rect x="880" y="120" width="240" height="128" rx="18"/></g>
+        <text class="ch-role" x="1000" y="158" text-anchor="middle">STUDENT</text>
+        <text class="ch-name" x="1000" y="192" text-anchor="middle">Follows it</text>
+        <text class="ch-note" x="1000" y="220" text-anchor="middle">Their own week,</text>
+        <text class="ch-note" x="1000" y="238" text-anchor="middle">their own class only</text>
+
+        <g class="ch-line">
+          <path d="M320 184 H472" marker-end="url(#ar)"/>
+          <text x="396" y="170" text-anchor="middle">the class program</text>
+          <path d="M720 184 H872" marker-end="url(#ar)"/>
+          <text x="796" y="170" text-anchor="middle">lessons &amp; quizzes</text>
+        </g>
+
+        <!-- and the loop closes: what the learner hands in lands back on the teacher's list -->
+        <g class="ch-line ch-back">
+          <path d="M1000 248 V330 H600 V256" marker-end="url(#ar)"/>
+          <text x="800" y="352" text-anchor="middle">answers handed in, against the class they belong to</text>
+        </g>
+      </svg>
+      <figcaption id="chainCap">Nothing is forwarded and nothing is re-typed. Each page reads the one the step before it wrote.</figcaption>
+    </figure>
+
+    <ol class="flow">
+      <li><span class="who">Admin</span><h3>Builds the week</h3><p>Types the roster in Setup, drags subject-and-teacher cards onto the board, and saves.</p></li>
+      <li><span class="who">Teacher</span><h3>Receives their classes</h3><p>Their page already shows the new week — their sections, their rooms, their hours. Nothing to forward.</p></li>
+      <li><span class="who">Student</span><h3>Opens their section</h3><p>The section's week, what is on now, what is next, and the work attached to each class.</p></li>
+      <li><span class="who">Teacher</span><h3>Sees it come back</h3><p>Submissions land against the class they belong to, in one list, instead of six chat threads.</p></li>
+    </ol>
+  </div>
+</section>
+
+<div class="arrow" aria-hidden="true"><span>↓</span></div>
+
+<!-- SCHEDULING -->
+<section id="scheduling" class="stage">
+  <div class="wrap">
+    <div class="head">
+      <p class="eyebrow">Scheduling</p>
+      <h2>Scheduling shouldn't be a puzzle.</h2>
+      <p>Every June somebody sits down with a spreadsheet, a pencil and a headache, and the clashes are found afterwards — by reading every row, or by a teacher standing in the wrong room. Try it the other way: drag a card onto the week below.</p>
+    </div>
+
+    <div class="playable">
+      <div class="board play" aria-label="Playable preview of the class program board, section Atis, week view">
+        <div class="top">
+          <span class="seg"><span class="on">Week</span><span>Day</span></span>
+          <span class="sec"><i></i>Atis · Room 101</span>
+          <span class="sp"></span>
+          <span class="cards" aria-hidden="true"><b>Math</b><b>Science</b><b>English</b><b>Filipino</b><b>History</b><b>MAPEH</b></span>
+        </div>
+        <div class="scroll"><div class="grid" id="heroGrid"></div></div>
+        <div class="foot"><span id="heroCount"></span><span><span class="save" id="heroSave">Try it: drag a card onto a day</span> &nbsp;·&nbsp; <button type="button" id="heroReset">Reset</button></span></div>
+        <div class="bin" id="heroBin">Release to delete</div>
+        <div class="toast" id="heroToast" hidden><span id="heroToastMsg"></span><button type="button" id="heroUndo">Undo</button></div>
+      </div>
+      <p class="cap">Drag a card from the tray onto a day, move a class around, or drag one off the board to delete it.</p>
+    </div>
+
+  </div>
+</section>
+
+<div class="arrow" aria-hidden="true"><span>↓</span></div>
+
+<!-- IN PRACTICE -->
+<section id="practice" class="stage">
+  <div class="wrap">
+    <div class="head">
+      <p class="eyebrow">In practice</p>
+      <h2>Built for everyday learning.<span class="dim">Ready for disruption.</span></h2>
+      <p>Typhoon, suspension, a week of modular classes. The school does not rebuild anything — the same program is already where everyone can reach it.</p>
+    </div>
+    <ol class="points">
+      <li><h3>Works offline</h3><p>The pages open from the browser with no server behind them. A dropped connection doesn't take the schedule with it.</p></li>
+      <li><h3>On the phone they already have</h3><p>Nothing to install and no account to make. A link opens the same week on a laptop or a phone.</p></li>
+      <li><h3>Class suspended, not cancelled</h3><p>The week stays visible and the work stays attached to it, without a chat thread to scroll.</p></li>
+      <li><h3>Keep the tools you have</h3><p>Messenger, Drive, Forms. Orchid holds the program all of them point at, so the week stops living in six apps.</p></li>
+      <li><h3>Cover without a scramble</h3><p>Who is free at 10:15, who has the section before you. When a teacher is out, whoever covers opens the same page.</p></li>
+      <li><h3>The school keeps the file</h3><p>Export the whole year as one JSON file. It is the school's copy, readable without Orchid running.</p></li>
+    </ol>
+  </div>
+</section>
+
+<div class="arrow" aria-hidden="true"><span>↓</span></div>
+
+<!-- PILOT -->
+<section id="pilot" class="stage">
+  <div class="wrap">
+    <div class="head">
+      <p class="eyebrow">Pilot</p>
+      <h2>Start small. Grow with the school.</h2>
+      <p>Fatima National High School's S.Y. 2026-2027 program is built on the board today. It started with one grade level and one person typing a roster.</p>
+    </div>
+    <ul class="proof" aria-label="Fatima National High School on the board">
+      <li><div class="n">8</div><div class="l">sections</div></li>
+      <li><div class="n">9</div><div class="l">subjects</div></li>
+      <li><div class="n">36</div><div class="l">teachers</div></li>
+      <li><div class="n">0</div><div class="l">conflicts, all week</div></li>
+    </ul>
+    <ol class="points">
+      <li><h3>One grade level first</h3><p>Build a single week on the board. It takes an afternoon, and nothing else in the school has to change.</p></li>
+      <li><h3>Hand it to those teachers</h3><p>They open their own page and compare it with the printed copy. That is the whole evaluation.</p></li>
+      <li><h3>Add the rest of the sections</h3><p>Same board, more cards. The rules keep the growing week free of clashes on their own.</p></li>
+      <li><h3>Open it to students</h3><p>When the faculty is satisfied, the section pages go out. Nobody needed an account to get this far.</p></li>
+    </ol>
+    <div class="midcta">
+      <a class="btn primary" href="Orchid-join.html">Request a demo</a>
+      <a class="btn outline" href="Orchid-admin.html">Open the board</a>
+    </div>
+  </div>
+</section>
+
+<section id="faq" class="stage tight">
+  <div class="wrap">
+    <div class="head center">
+      <h2>Common questions</h2>
+      <p class="write">Everything below is true of Orchid as it is today, not a roadmap.</p>
+    </div>
+    <div class="faq-list" id="faqList"></div>
+  </div>
+</section>
+
+<!-- FINAL CTA -->
+<section class="end">
+  <div class="wrap">
+    <h2>Make your school more connected.</h2>
+    <p>One program, one place, and three people who finally see the same week. Ask for a demo and we will build your first grade level on the board with you.</p>
+    <div class="cta">
+      <a class="btn primary" href="Orchid-join.html">Request a demo</a>
+      <a class="btn outline" href="Orchid-admin.html">Open the board</a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="foot-grid">
+      <div class="foot-brand">
+        <a class="brand" href="#top" aria-label="Orchid home">
+          <span class="glyph" aria-hidden="true"><i></i><i></i><i class="g"></i><i></i><i class="g"></i><i></i><i class="g"></i><i></i><i></i></span>
+          Orchid
+        </a>
+        <p>One platform for the entire school.</p>
+        <div class="cta">
+          <a class="btn primary sm" href="Orchid-join.html">Request a demo</a>
+          <a class="btn outline sm" href="Orchid-admin.html">Open the board</a>
+        </div>
+      </div>
+      <div class="foot-col">
+        <h3>Product</h3>
+        <ul>
+          <li><a href="#problem">The problem</a></li>
+          <li><a href="#users">Who it's for</a></li>
+          <li><a href="#how">How it works</a></li>
+          <li><a href="#scheduling">Scheduling</a></li>
+          <li><a href="#pilot">Pilot</a></li>
+          <li><a href="#faq">Questions</a></li>
+        </ul>
+      </div>
+      <div class="foot-col">
+        <h3>Pages</h3>
+        <ul>
+          <li><a href="Orchid-join.html">Join your school</a></li>
+          <li><a href="Orchid-admin.html">The board &middot; admin</a></li>
+          <li><a href="Orchid-teacher.html">Teacher's page</a></li>
+          <li><a href="Orchid-student.html">Student's page</a></li>
+        </ul>
+      </div>
+      <div class="foot-col">
+        <h3>Try it</h3>
+        <ul>
+          <li><a href="Orchid-join.html?role=admin">Sign in as an admin</a></li>
+          <li><a href="Orchid-join.html?role=teacher">Sign in as a teacher</a></li>
+          <li><a href="Orchid-join.html?role=student">Sign in as a student</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <span>© 2026 Orchid. Built for Fatima National High School, General Santos City.</span>
+      <span>Nothing here needs a server or an account.</span>
+    </div>
+  </div>
+</footer>
+</main>
+
+<script>
+/* the same starter data the board ships with, so the previews match what opens */
+const $ = id => document.getElementById(id);
+const SUBJ = {Math:264, Science:172, English:212, Filipino:352, History:26, Values:44, MAPEH:320, TLE:96, Computer:190};
+const TEACH = {Math:"A. Dizon", Science:"E. Santos", English:"G. delos Reyes", Filipino:"M. Villanueva", History:"L. Aguilar", MAPEH:"R. Fernandez", Values:"T. Lim", TLE:"M. Gonzales", Computer:"C. Abad"};
+const SECTIONS = [["Atis",101,38],["Mango",102,330],["Apple",103,200],["Tisa",104,95],["Kasoy",105,275],["Durian",106,10],["Guava",107,160],["Santol",108,55]];
+const DAYS = ["Mon","Tue","Wed","Thu","Fri"];
+const START = 6*60, END = 12*60+15, STEP = 15;           // 6:00 to 12:15, one grid row per 15 minutes
+const rows = t => (t-START)/STEP + 4;                    // rows 1-3 are the header
+const BREAKS = [["Recess",8*60,8*60+15],["Lunch",11*60+15,END]];
+const SLOTS = [[6*60,7*60],[7*60,8*60],[8*60+15,9*60+15],[9*60+15,10*60+15],[10*60+15,11*60+15]];
+const ORDER = ["Math","Science","English","Filipino","History","MAPEH","Values","TLE","Computer"];
+const tint = (h, l=90) => `hsl(${h} 60% ${l}%)`;
+const inkOn = h => `hsl(${h} 45% 24%)`;
+const fmt = m => `${((Math.floor(m/60) + 11) % 12) + 1}:${String(m%60).padStart(2,"0")}`;
+const DAYHEAD = "var(--dayhead)";
+
+function frame(cols, end = END) {
+  let h = `<div class="dh t" style="grid-column:1"></div>` + cols.map((c, i) => `<div class="dh" style="grid-column:${i+2};background:${c.bg||"transparent"}">${c.label}</div>`).join("");
+  for (let t = START; t <= end; t += 60) h += `<div class="tm" style="grid-row:${rows(t)}">${fmt(t)}</div><div class="ln" style="grid-row:${rows(t)}"></div>`;
+  cols.forEach((_, i) => h += `<div class="col" style="grid-column:${i+2}"></div>`);
+  BREAKS.filter(([, s]) => s < end).forEach(([n,s,e]) => h += `<div class="brk" style="grid-row:${rows(s)}/${rows(Math.min(e, end))}">${n}</div>`);
+  return h;
+}
+function block(col, s, e, subj, sub, cls="") {
+  const h = SUBJ[subj];
+  return `<div class="blk ${cls}" style="grid-column:${col};grid-row:${rows(s)}/${rows(e)};background:${tint(h)};color:${inkOn(h)}">${subj}<small>${sub}</small></div>`;
+}
+
+/* nav menu on narrow screens */
+(function menu() {
+  const b = $("menu"), links = $("navLinks");
+  b.addEventListener("click", () => { const open = links.classList.toggle("open"); b.setAttribute("aria-expanded", open ? "true" : "false"); });
+  links.addEventListener("click", ev => { if (ev.target.closest("a")) { links.classList.remove("open"); b.setAttribute("aria-expanded", "false"); } });
+  document.addEventListener("click", ev => { if (!ev.target.closest(".pill")) { links.classList.remove("open"); b.setAttribute("aria-expanded", "false"); } });
+})();
+
+/* which section you are in: the rail follows the scroll. A section counts as yours once its top
+   passes a third of the way up the window, and the last one wins at the very bottom of the page. */
+(function currentSection() {
+  const links = [...document.querySelectorAll("#navLinks a[href^='#']")];
+  const items = links.map(a => ({ a, el: document.querySelector(a.getAttribute("href")) })).filter(i => i.el);
+  if (!items.length) return;
+  let tops = [], queued = false;
+  const measure = () => { tops = items.map(i => i.el.getBoundingClientRect().top + scrollY); };
+  function mark() {
+    queued = false;
+    const line = scrollY + innerHeight * .35;
+    let cur = -1;
+    if (scrollY + innerHeight >= document.documentElement.scrollHeight - 2) cur = items.length - 1;
+    else for (let i = 0; i < items.length; i++) if (tops[i] <= line) cur = i;
+    items.forEach((it, i) => i === cur ? it.a.setAttribute("aria-current", "location") : it.a.removeAttribute("aria-current"));
+  }
+  const queue = () => { if (!queued) { queued = true; requestAnimationFrame(mark); } };
+  addEventListener("scroll", queue, { passive: true });
+  addEventListener("resize", () => { measure(); queue(); });
+  // the embedded pages load late and move everything below them, so re-measure when the page resizes
+  if (window.ResizeObserver) new ResizeObserver(() => { measure(); queue(); }).observe(document.body);
+  measure(); mark();
+})();
+
+/* the playable week under Scheduling: section Atis. Drag cards on, drag classes around, drag them off */
+(function playBoard() {
+  const grid = $("heroGrid"), board = grid.closest(".board");
+  const HDR = 3, ROW = 9, DUR = 60, MIN = 15;
+  const seed = () => { const e = []; DAYS.forEach((d, di) => SLOTS.forEach(([s, en], j) => { if (di === 3 && j === 1) return; e.push({ id: di + "-" + j, day: di, start: s, end: en, subj: ORDER[(j + di) % ORDER.length] }); })); return e; };
+  let entries = seed(), drag = null, undo = null, toastTimer = null, sayTimer = null, nextId = 100;
+  grid.style.setProperty("--rows", rows(END));
+
+  function render() {
+    let g = frame(DAYS.map(d => ({ label: d, bg: DAYHEAD })));
+    entries.forEach(e => g += block(e.day + 2, e.start, e.end, e.subj, TEACH[e.subj]).replace('class="blk "', 'class="blk " data-id="' + e.id + '"'));
+    g += '<div class="blk ghost" id="heroGhost" hidden></div>';
+    grid.innerHTML = g;
+    $("heroCount").textContent = "S.Y. 2026-2027 · " + entries.length + " classes this week · no conflicts";
+  }
+  function say(t, cls, revert) {
+    const el = $("heroSave"); el.textContent = t; el.className = "save" + (cls ? " " + cls : "");
+    clearTimeout(sayTimer); if (revert) sayTimer = setTimeout(() => say("Saved just now"), revert);
+  }
+  const saved = () => say("Saving…", "busy", 500);
+  function toast(msg, undoFn) {
+    $("heroToastMsg").textContent = msg; $("heroToast").hidden = false; undo = undoFn;
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => { $("heroToast").hidden = true; undo = null; }, 5000);
+  }
+  $("heroUndo").addEventListener("click", () => { if (undo) undo(); undo = null; $("heroToast").hidden = true; render(); saved(); });
+  $("heroReset").addEventListener("click", () => { entries = seed(); render(); say("Back to the starter week", "", 2000); });
+
+  /* the board's rules, in miniature */
+  const overBreak = (s, e) => BREAKS.some(([, bs, be]) => s < be && e > bs);
+  const dayHas = (day, subj, except) => entries.some(x => x.day === day && x.subj === subj && x.id !== except);
+  const overlaps = (day, s, e, except) => entries.some(x => x.day === day && x.id !== except && s < x.end && e > x.start);
+  function why(day, s, e, subj, except) {
+    if (overBreak(s, e)) return "Nothing over a break";
+    if (dayHas(day, subj, except)) return subj + " is already on " + DAYS[day];
+    if (overlaps(day, s, e, except)) return "That time is taken";
+    return "";
+  }
+
+  function locate(ev) {
+    const r = grid.getBoundingClientRect(), timeW = 52, colW = (r.width - timeW) / DAYS.length;
+    const x = ev.clientX - r.left - timeW, y = ev.clientY - r.top - HDR * ROW;
+    if (x < 0 || y < 0 || ev.clientX > r.right || ev.clientY > r.bottom) return null;
+    const day = Math.min(DAYS.length - 1, Math.floor(x / colW));
+    let start = START + Math.floor(y / ROW) * MIN - drag.grab;      // one grid row is 15 minutes
+    start = Math.round(start / MIN) * MIN;
+    start = Math.max(START, Math.min(start, END - drag.dur));
+    return { day, start, end: start + drag.dur };
+  }
+  function begin(ev, d) {
+    drag = d; document.body.classList.add("dragging");
+    if (d.from) grid.querySelector('[data-id="' + d.from + '"]').classList.add("lift");
+    ev.preventDefault();
+  }
+  board.addEventListener("pointerdown", ev => {
+    if (ev.button) return;
+    const chip = ev.target.closest(".cards b");
+    if (chip) return begin(ev, { subj: chip.textContent, dur: DUR, from: null, grab: 0 });
+    const blk = ev.target.closest(".blk[data-id]");
+    if (blk) {
+      const e = entries.find(x => x.id === blk.dataset.id), r = blk.getBoundingClientRect();
+      const grab = Math.floor((ev.clientY - r.top) / ROW) * MIN;    // keep the class under the pointer where it was picked up
+      begin(ev, { subj: e.subj, dur: e.end - e.start, from: e.id, grab });
+    }
+  });
+  document.addEventListener("pointermove", ev => {
+    if (!drag) return;
+    const ghost = $("heroGhost"), at = locate(ev);
+    if (!at) { ghost.hidden = true; $("heroBin").classList.toggle("on", !!drag.from); return; }
+    $("heroBin").classList.remove("on");
+    const bad = why(at.day, at.start, at.end, drag.subj, drag.from);
+    ghost.hidden = false; ghost.className = "blk ghost" + (bad ? " bad" : "");
+    ghost.style.gridColumn = at.day + 2; ghost.style.gridRow = rows(at.start) + "/" + rows(at.end);
+    ghost.innerHTML = (bad || drag.subj) + "<small>" + fmt(at.start) + " to " + fmt(at.end) + "</small>";
+  });
+  document.addEventListener("pointerup", ev => {
+    if (!drag) return;
+    const d = drag, at = locate(ev); drag = null; document.body.classList.remove("dragging"); $("heroBin").classList.remove("on");
+    if (!at) {
+      if (d.from) { const gone = entries.find(x => x.id === d.from); entries = entries.filter(x => x.id !== d.from); render(); saved(); toast("Deleted " + gone.subj + " on " + DAYS[gone.day], () => entries.push(gone)); }
+      else render();
+      return;
+    }
+    const bad = why(at.day, at.start, at.end, d.subj, d.from);
+    if (bad) { render(); say(bad, "msg", 1800); return; }
+    let e;
+    if (d.from) { e = entries.find(x => x.id === d.from); Object.assign(e, at); }
+    else { e = { id: "n" + nextId++, subj: d.subj, ...at }; entries.push(e); }
+    render(); grid.querySelector('[data-id="' + e.id + '"]').classList.add("drop"); saved();
+  });
+  document.addEventListener("pointercancel", () => { if (!drag) return; drag = null; document.body.classList.remove("dragging"); $("heroBin").classList.remove("on"); render(); });
+  render();
+})();
+
+/* after a while of real use inside the embedded board, offer the full tab (once per visit) */
+(function nudge() {
+  const frame = $("liveFrame"), card = $("nudge"), panel = $("livePanel");
+  if (!frame || !card) return;
+  let done = false; try { done = sessionStorage.getItem("classroom.nudged") === "1"; } catch (e) {}
+  if (done) return;
+  let inFrame = false, seconds = 0, visits = 0, actions = 0, tick = null;
+  // the copy is about the board, so it stays quiet while a teacher or student page is showing
+  const show = () => { if (done || !panel || panel.classList.contains("person")) return; done = true; clearInterval(tick); card.hidden = false; try { sessionStorage.setItem("classroom.nudged", "1"); } catch (e) {} };
+  const enter = () => { if (inFrame) return; inFrame = true; visits++; tick = setInterval(() => { seconds++; if (seconds >= 40 || (visits >= 3 && seconds >= 20)) show(); }, 1000); };
+  const leave = () => { inFrame = false; clearInterval(tick); };
+  window.addEventListener("blur", () => { if (document.activeElement === frame) enter(); });   // focus moved into the board
+  window.addEventListener("focus", leave);
+  frame.addEventListener("load", () => {   // same-origin only; under file:// this is blocked and the timer alone decides
+    try { frame.contentDocument.addEventListener("pointerup", () => { actions++; if (actions >= 8) show(); }, true); } catch (e) {}
+  });
+  $("nudgeStay").addEventListener("click", () => { card.hidden = true; });
+  $("nudgeOpen").addEventListener("click", () => { card.hidden = true; });
+})();
+
+/* questions */
+const FAQ = [
+  ["Does this need a server or an account?", "No. Each page is one HTML file. Open it in Chrome or Edge and it works, offline included. Everything you change is saved in that browser automatically."],
+  ["Can two people edit the same program?", "Not live. Each computer keeps its own copy. To move a program between machines, use Export JSON in Setup on one and Import JSON on the other. The whole schedule is a single file."],
+  ["Can I change periods, breaks or the day window?", "Yes, all in Setup. The default day runs 6:00 AM to 6:30 PM with recess at 8:00, lunch at 11:15 and a break at 2:15. Classes snap to 15 minutes."],
+  ["Is the demo timetable real?", "No. Sections are named after fruit and the teachers are fictional. Replace them in Setup with your school's real roster, or import a JSON file."],
+];
+const faqList = $("faqList");
+FAQ.forEach(([q, a], i) => {
+  const d = document.createElement("details");
+  if (i === 0) d.open = true;
+  const s = document.createElement("summary"); s.textContent = q;
+  const p = document.createElement("p"); p.textContent = a;
+  d.append(s, p); faqList.appendChild(d);
+});
+
+/* One preview for all three pages. The role tabs swap which page is loaded; the row beneath them
+   swaps who is signed in, and is hidden for the board, which belongs to the school and not a person.
+   Teacher ids follow the board's roster order — three per core subject, T1-T21 are the ones who
+   actually carry classes. Student ids are "<section id>|<roster number>". */
+const PREVIEW_TEACHERS = [
+  ["T1",  "Arnel Dizon",           "Math"],
+  ["T4",  "Emilia Santos",         "Science"],
+  ["T7",  "Grace Ann delos Reyes", "English"],
+  ["T11", "Rodel Bautista",        "Filipino"],
+  ["T13", "Leonardo Aguilar",      "History"],
+  ["T16", "Rosalie Fernandez",     "PE"],
+];
+/* On the demo board the student page identifies a learner by their section, not by name — only a
+   board a school has actually joined knows who is who — so the chips are the sections themselves. */
+const PREVIEW_STUDENTS = [
+  ["S1|0", "Atis",   "Rm 101"], ["S2|0", "Mango",  "Rm 102"],
+  ["S3|0", "Apple",  "Rm 103"], ["S4|0", "Tisa",   "Rm 104"],
+  ["S5|0", "Kasoy",  "Rm 105"], ["S6|0", "Durian", "Rm 106"],
+  ["S7|0", "Guava",  "Rm 107"], ["S8|0", "Santol", "Rm 108"],
+];
+const VIEWS = [
+  { id: "admin", label: "Admin", sub: "the board", page: "Orchid-admin.html",
+    blurb: "<b>This is the actual board</b>, admin view. Anything you change here is saved in this browser, exactly as it would be on the full page." },
+  { id: "teacher", label: "Teacher", sub: "their week", page: "Orchid-teacher.html", who: PREVIEW_TEACHERS,
+    q: id => "?teacher=" + encodeURIComponent(id) + "&cal=week", pick: "Signed in as",
+    blurb: "<b>This is the actual teacher's page.</b> Pick any teacher below. Every one of them already has a full week, built on the same program.",
+    rest: "All 31 teachers are in the page's own picker, top right." },
+  { id: "student", label: "Student", sub: "their section", page: "Orchid-student.html", who: PREVIEW_STUDENTS,
+    q: id => "?student=" + encodeURIComponent(id) + "&cal=week", pick: "Showing",
+    blurb: "<b>And this is the actual student's page.</b> Pick a section below. Every learner in it opens this same week, and can submit work against the class it belongs to.",
+    rest: "A learner whose school has joined sees their own name here instead." },
+];
+(function livePreview() {
+  const panel = $("livePanel"), frame = $("liveFrame");
+  if (!panel || !frame) return;
+  const roleChips = $("roleChips"), whoChips = $("whoChips"), whoRow = $("whoRow"),
+        whoRest = $("whoRest"), whoLabel = $("whoLabel"), blurb = $("liveBlurb"), open = $("liveOpen");
+  let view = VIEWS[0];
+  const picked = {};                                  // each role remembers who you last looked at
+  const chip = (html, on, fn) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "chip"; b.setAttribute("role", "tab");
+    b.setAttribute("aria-selected", on ? "true" : "false");
+    b.innerHTML = html; b.addEventListener("click", fn);
+    return b;
+  };
+  const whoNow = () => view.who ? (picked[view.id] || view.who[0][0]) : "";
+  function paint() {
+    blurb.innerHTML = view.blurb;
+    open.href = view.page;
+    panel.className = "live" + (view.who ? " person" : "");   // a person's page sits at a different zoom
+    [...roleChips.children].forEach(c => c.setAttribute("aria-selected", c.dataset.role === view.id ? "true" : "false"));
+    whoRow.hidden = !view.who;
+    if (!view.who) return;
+    whoLabel.textContent = view.pick || "Signed in as";
+    whoRest.textContent = view.rest || "";
+    const cur = whoNow();
+    whoChips.innerHTML = "";
+    view.who.forEach(([id, name, sub]) => whoChips.appendChild(
+      chip(name + "<small>" + sub + "</small>", id === cur, () => { picked[view.id] = id; load(); })));
+  }
+  function load() { frame.src = view.page + (view.who ? view.q(whoNow()) : ""); paint(); }
+  VIEWS.forEach(v => {
+    const b = chip(v.label + "<small>" + v.sub + "</small>", v === view, () => { if (view !== v) { view = v; load(); } });
+    b.dataset.role = v.id;
+    roleChips.appendChild(b);
+  });
+  paint();                                            // the board is already in the iframe from the markup
+})();
+
+</script>
+</body>
+</html>

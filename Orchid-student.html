@@ -1,0 +1,1109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Schedule · Orchid</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#F4F5F3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0D110E" media="(prefers-color-scheme: dark)">
+<script>if ("serviceWorker" in navigator && location.protocol.startsWith("http")) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));</script>
+<meta name="description" content="A student's own class schedule, read live from the admin's class program board.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  --paper:#F4F5F3; --surface:#FFFFFF; --surface-2:#F7F8F6; --surface-3:#EDEFEC;
+  --ink:#131813; --ink-2:#434B45; --ink-3:#6D756F; --ink-4:#9CA39D;
+  --rule:#E3E6E2; --rule-2:#D3D8D2;
+  --primary:#1B7F4E; --primary-hover:#166B41; --primary-ink:#FFFFFF;
+  --accent-soft:#E3F2EA; --accent-ink:#17603D; --accent-line:#4DB57F;
+  --crit:#D02F2F; --warn-dot:#E4A20E; --seg-off:#E7EAE6;
+  --warn:#9A6200; --warn-soft:#FCF1D8; --ok:#1A8048; --ok-soft:#E1F3E8;
+  --ft-pdf:#B42318; --ft-pdf-bg:#FDE8E7; --ft-doc:#1D4ED8; --ft-doc-bg:#E4EDFC;
+  --ft-ppt:#C2410C; --ft-ppt-bg:#FDEDDF; --ft-xls:#15803D; --ft-xls-bg:#E0F4E7;
+  --ft-img:#0E7490; --ft-img-bg:#E0F2F7; --ft-vid:#BE185D; --ft-vid-bg:#FCE7F1;
+  --ft-link:#6D28D9; --ft-link-bg:#EFEAFD;
+  --card-shade:0 1px 2px rgba(19,24,19,.04);
+  --chip-s:62%; --chip-l:95%; --chip-bar-l:50%; --chip-swatch-l:30%;
+  --scrim:rgba(19,24,19,.38);
+  --shade-2:0 1px 2px rgba(19,24,19,.05),0 12px 32px -18px rgba(19,24,19,.22);
+  --sans:Geist,"Segoe UI",system-ui,-apple-system,sans-serif;
+  --mono:"Geist Mono",ui-monospace,Consolas,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --paper:#0D110E; --surface:#141915; --surface-2:#1A201B; --surface-3:#222923;
+    --ink:#E6EBE7; --ink-2:#BCC5BE; --ink-3:#8A948C; --ink-4:#5E685F;
+    --rule:#232A24; --rule-2:#2F3830;
+    --primary:#3FB07A; --primary-hover:#52C18B; --primary-ink:#06120B;
+    --accent-soft:#15301F; --accent-ink:#9EE0BC; --accent-line:#3FB07A;
+    --crit:#F2766F; --warn-dot:#E8B04A; --seg-off:#252C26;
+    --warn:#E8B04A; --warn-soft:#33280F; --ok:#5CC98D; --ok-soft:#14301F;
+    --ft-pdf:#F4908A; --ft-pdf-bg:#3A1C1A; --ft-doc:#8EB0F8; --ft-doc-bg:#1A2645;
+    --ft-ppt:#F2A56C; --ft-ppt-bg:#3A2614; --ft-xls:#6FD39A; --ft-xls-bg:#143020;
+    --ft-img:#6EC3D8; --ft-img-bg:#12303A; --ft-vid:#F08CBA; --ft-vid-bg:#3A1A2A;
+    --ft-link:#B59CF7; --ft-link-bg:#261D45;
+    --card-shade:0 1px 2px rgba(0,0,0,.3);
+    --chip-s:34%; --chip-l:17%; --chip-bar-l:58%; --chip-swatch-l:78%;
+    --scrim:rgba(0,0,0,.58);
+    --shade-2:0 1px 2px rgba(0,0,0,.4),0 14px 36px -18px rgba(0,0,0,.7);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#0D110E; --surface:#141915; --surface-2:#1A201B; --surface-3:#222923;
+  --ink:#E6EBE7; --ink-2:#BCC5BE; --ink-3:#8A948C; --ink-4:#5E685F;
+  --rule:#232A24; --rule-2:#2F3830;
+  --primary:#3FB07A; --primary-hover:#52C18B; --primary-ink:#06120B;
+  --accent-soft:#15301F; --accent-ink:#9EE0BC; --accent-line:#3FB07A;
+  --crit:#F2766F; --warn-dot:#E8B04A; --seg-off:#252C26;
+  --warn:#E8B04A; --warn-soft:#33280F; --ok:#5CC98D; --ok-soft:#14301F;
+  --ft-pdf:#F4908A; --ft-pdf-bg:#3A1C1A; --ft-doc:#8EB0F8; --ft-doc-bg:#1A2645;
+  --ft-ppt:#F2A56C; --ft-ppt-bg:#3A2614; --ft-xls:#6FD39A; --ft-xls-bg:#143020;
+  --ft-img:#6EC3D8; --ft-img-bg:#12303A; --ft-vid:#F08CBA; --ft-vid-bg:#3A1A2A;
+  --ft-link:#B59CF7; --ft-link-bg:#261D45;
+  --card-shade:0 1px 2px rgba(0,0,0,.3);
+  --chip-s:34%; --chip-l:17%; --chip-bar-l:58%; --chip-swatch-l:78%;
+  --scrim:rgba(0,0,0,.58);
+  --shade-2:0 1px 2px rgba(0,0,0,.4),0 14px 36px -18px rgba(0,0,0,.7);
+  color-scheme:dark;
+}
+
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
+body.locked{overflow:hidden}
+:focus-visible{outline:2px solid var(--primary);outline-offset:2px;border-radius:6px}
+
+/* ---------- the button that opens the subjects ---------- */
+.burger{position:fixed;top:14px;left:14px;z-index:40;width:44px;height:44px;padding:0;display:grid;place-items:center;
+  background:var(--surface);color:var(--ink);border:1px solid var(--rule);border-radius:13px;box-shadow:var(--shade-2);cursor:pointer}
+.burger:hover{background:var(--surface-2)}
+.burger i{display:block;width:18px;height:1.6px;border-radius:1px;background:currentColor;transition:transform .2s ease,opacity .15s ease}
+.burger i + i{margin-top:4.4px}
+.burger[aria-expanded="true"] i:nth-child(1){transform:translateY(6px) rotate(45deg)}
+.burger[aria-expanded="true"] i:nth-child(2){opacity:0}
+.burger[aria-expanded="true"] i:nth-child(3){transform:translateY(-6px) rotate(-45deg)}
+@media (min-width:700px){.burger{top:20px;left:20px}}
+
+/* ---------- the drawer it opens ---------- */
+.scrim{position:fixed;inset:0;z-index:30;background:var(--scrim);opacity:0;transition:opacity .2s ease}
+.scrim.on{opacity:1}
+.drawer{position:fixed;top:0;left:0;bottom:0;z-index:35;width:min(168px,62vw);display:flex;flex-direction:column;
+  background:var(--surface);border-right:1px solid var(--rule);box-shadow:var(--shade-2);
+  transform:translateX(-100%);transition:transform .22s cubic-bezier(.32,.72,0,1)}
+.drawer.on{transform:none}
+.subjects{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:70px 0 10px}
+
+.item{display:flex;align-items:center;gap:8px;width:100%;padding:11px 9px 11px 10px;
+  background:none;border:0;border-left:3px solid transparent;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.ic{flex:none;width:16px;height:16px;display:block}
+.item .ic{color:var(--ink-3)}
+.item[aria-current="true"] .ic{color:hsl(var(--h,150) 46% var(--chip-swatch-l))}
+.extra[aria-current="true"] .ic{color:var(--ink-2)}
+.item:hover{background:var(--surface-2)}
+.item .who{flex:1;min-width:0}
+.item .name{display:block;font-size:14px;font-weight:500;letter-spacing:-.01em;line-height:1.3;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item[aria-current="true"] .name{font-weight:600}
+.item .tch{display:block;margin-top:1px;font-size:11.5px;color:var(--ink-3);line-height:1.35;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* a subject is marked in its own colour; a page has none, so it is marked in ink */
+.subject[aria-current="true"]{background:hsl(var(--h,150) var(--chip-s) var(--chip-l));border-left-color:hsl(var(--h,150) 50% var(--chip-bar-l))}
+.extra[aria-current="true"]{background:var(--surface-3);border-left-color:var(--rule-2)}
+.extras{flex:none;border-top:1px solid var(--rule);padding:6px 0 14px}
+
+.drawer-note{padding:4px 20px 26px;color:var(--ink-3);font-size:13.5px;line-height:1.55}
+.drawer-note b{display:block;margin-bottom:4px;color:var(--ink);font-size:15px;font-weight:500}
+.drawer-note a{color:var(--primary)}
+
+/* ---------- the bar across the top ---------- */
+.topbar{position:fixed;top:0;left:0;right:0;z-index:20;height:64px;display:flex;align-items:center;
+  justify-content:flex-end;gap:10px;padding:0 20px;background:var(--paper);border-bottom:1px solid var(--rule)}
+.whoami{min-width:0;text-align:right}
+.whoami b{display:block;font-size:13.5px;font-weight:500;line-height:1.25;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.whoami span{display:block;font-size:11.5px;color:var(--ink-3);line-height:1.3;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ---------- the subject that is open ---------- */
+main{max-width:720px;margin:0 auto;padding:88px 20px 64px}
+.open-sub{display:flex;align-items:flex-start;gap:14px;margin-bottom:26px}
+.open-sub .swatch{flex:none;width:46px;height:46px;border-radius:14px;display:grid;place-items:center;
+  background:hsl(var(--h,150) var(--chip-s) var(--chip-l));color:hsl(var(--h,150) 46% var(--chip-swatch-l,30%));
+  font-size:15px;font-weight:600;letter-spacing:-.02em}
+.open-sub .hd{min-width:0;padding-top:1px}
+.open-sub h1{margin:0;font-size:27px;font-weight:500;letter-spacing:-.03em;line-height:1.12}
+.open-sub p{margin:4px 0 0;font-size:14px;color:var(--ink-2);line-height:1.45}
+.blank{color:var(--ink-3);font-size:14.5px}
+
+/* ---------- one card per shelf ---------- */
+.sec{background:var(--surface);border:0;border-radius:16px;box-shadow:var(--card-shade);overflow:hidden}
+.sec + .sec{margin-top:14px}
+.sec-h{display:flex;align-items:center;gap:9px;padding:13px 16px;border-bottom:1px solid var(--rule)}
+.sec-h .ic{color:var(--ink-3)}
+.sec-h .btn{margin-left:auto}
+.sec-h h2{margin:0;font-size:14.5px;font-weight:600;letter-spacing:-.01em}
+
+.sec ul{list-style:none;margin:0;padding:0}
+.sec li + li{border-top:1px solid var(--rule)}
+
+.mat{display:flex;align-items:center;gap:12px;padding:11px 16px}
+button.mat{width:100%;background:none;border:0;font:inherit;color:inherit;text-align:left;cursor:pointer}
+button.mat:hover{background:var(--surface-2)}
+.chev{flex:none;width:16px;height:16px;color:var(--ink-4)}
+
+/* ---------- buttons ---------- */
+.btn{appearance:none;cursor:pointer;font:500 13px/1 var(--sans);color:var(--ink);background:var(--surface);
+  border:1px solid var(--rule);border-radius:10px;padding:10px 14px;display:inline-flex;align-items:center;gap:7px;
+  white-space:nowrap;text-decoration:none}
+.btn:hover{background:var(--surface-2);border-color:var(--rule-2)}
+.btn-primary{background:var(--primary);color:var(--primary-ink);border-color:var(--primary)}
+.btn-primary:hover{background:var(--primary-hover);border-color:var(--primary-hover)}
+.btn-sm{padding:6px 10px;font-size:12px;border-radius:8px}
+.tag{flex:none;width:40px;height:40px;border-radius:11px;display:grid;place-items:center;
+  background:var(--surface-3);color:var(--ink-2);font-family:var(--mono);font-size:9.5px;letter-spacing:.03em}
+.tag.pdf{background:var(--ft-pdf-bg);color:var(--ft-pdf)}
+.tag.doc{background:var(--ft-doc-bg);color:var(--ft-doc)}
+.tag.ppt{background:var(--ft-ppt-bg);color:var(--ft-ppt)}
+.tag.xls{background:var(--ft-xls-bg);color:var(--ft-xls)}
+.tag.img{background:var(--ft-img-bg);color:var(--ft-img)}
+.tag.vid{background:var(--ft-vid-bg);color:var(--ft-vid)}
+.tag.link{background:var(--ft-link-bg);color:var(--ft-link)}
+.tag.quiz{background:var(--accent-soft);color:var(--accent-ink)}
+.mat-b{flex:1;min-width:0}
+.mat-n{display:block;font-size:14px;font-weight:500;line-height:1.35;overflow-wrap:anywhere}
+.mat-n a{color:inherit;text-decoration:none}
+.mat-n a:hover{text-decoration:underline}
+.mat-s{display:block;margin-top:2px;font-size:12px;color:var(--ink-3);line-height:1.4}
+
+/* a quiz says where it stands, the way the board's other pages do */
+.pill{flex:none;display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:999px;
+  font-size:11.5px;font-weight:500;background:var(--surface-3);color:var(--ink-2)}
+.pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.pill.due{background:var(--warn-soft);color:var(--warn)}
+.pill.done{background:var(--ok-soft);color:var(--ok)}
+
+.note{padding:12px 16px}
+.note-t{display:block;font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+.none{margin:0;padding:16px;font-size:13.5px;color:var(--ink-3)}
+@media (max-width:420px){
+  .open-sub h1{font-size:23px}
+  .mat,.sec-h,.note,.none{padding-left:13px;padding-right:13px}
+}
+
+/* ---------- how many of the class have handed this in ---------- */
+.prog{padding:13px 16px;border-bottom:1px solid var(--rule)}
+.prog-row{display:flex;align-items:center;gap:8px;margin-bottom:9px}
+.prog-row .lab{font-size:13px;color:var(--ink-2)}
+.prog-row .frac{display:inline-flex;align-items:center;gap:4px;margin-left:auto;padding:3px 9px;border-radius:999px;
+  background:var(--ok-soft);color:var(--ok);font-size:12px;font-weight:500;white-space:nowrap}
+.prog-row .frac.none{background:var(--surface-3);color:var(--ink-3)}
+/* one bar per classmate, dealt down two rows: the meter counts people */
+.meter{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,1fr);gap:3px;height:30px}
+.meter i{min-width:2px;border-radius:99px;background:var(--seg-off)}
+/* the same green as the count beside it: this is a status, not a subject */
+.meter i.on{background:var(--ok)}
+.meter i.me{background:var(--ok);box-shadow:0 0 0 1.5px var(--surface),0 0 0 3px var(--ok)}
+@media (max-width:420px){.prog{padding:13px}.meter{height:26px;gap:2px}}
+
+/* ---------- answering a multiple-choice quiz ---------- */
+dialog.qz{width:min(680px,100vw);max-width:100vw;height:100dvh;max-height:100dvh;margin:0 auto;padding:0;
+  border:0;background:var(--paper);color:var(--ink);overflow:hidden;flex-direction:column}
+dialog.qz[open]{display:flex}
+dialog.qz::backdrop{background:var(--scrim)}
+.qz-top{flex:none;display:flex;align-items:center;gap:12px;padding:14px 16px 14px 20px}
+.qz-bar{flex:1;height:6px;border-radius:99px;background:var(--seg-off);overflow:hidden}
+.qz-bar i{display:block;height:100%;border-radius:inherit;background:hsl(var(--h,150) 50% var(--chip-bar-l));
+  transition:width .2s ease}
+.qz-step{flex:none;font-family:var(--mono);font-size:11.5px;color:var(--ink-3)}
+.qz-x{flex:none;width:34px;height:34px;padding:0;justify-content:center;border-color:transparent;
+  background:transparent;color:var(--ink-3)}
+.qz-x:hover{color:var(--ink)}
+.qz-body{flex:1;min-height:0;overflow-y:auto;padding:4px 20px 24px}
+.qz-name{margin:0 0 20px;font-size:12.5px;color:var(--ink-3)}
+.qz-num{display:block;font-size:34px;font-weight:600;line-height:1;letter-spacing:-.03em;margin-bottom:10px;
+  color:hsl(var(--h,150) 46% var(--chip-swatch-l))}
+.qz-q{background:var(--surface);border:1px solid var(--rule);border-radius:16px;box-shadow:var(--card-shade);
+  padding:18px 16px;font-size:17px;line-height:1.45}
+.qz-lab{margin:24px 0 8px;font-size:14.5px;font-weight:600;letter-spacing:-.01em}
+.qz-a{background:var(--surface);border:1px solid var(--rule);border-radius:16px;box-shadow:var(--card-shade);
+  overflow:hidden}
+.opt{display:flex;align-items:center;gap:12px;padding:13px 16px;cursor:pointer}
+.opt + .opt{border-top:1px solid var(--rule)}
+.opt input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.opt .dot{flex:none;width:20px;height:20px;border-radius:50%;border:1.6px solid var(--rule-2);
+  display:grid;place-items:center}
+.opt input:checked + .dot{border:2px solid hsl(var(--h,150) 50% var(--chip-bar-l))}
+.opt input:checked + .dot::after{content:"";width:10px;height:10px;border-radius:50%;
+  background:hsl(var(--h,150) 50% var(--chip-bar-l))}
+.opt input:focus-visible + .dot{outline:2px solid var(--primary);outline-offset:3px}
+.opt:hover{background:var(--surface-2)}
+.opt .txt{font-size:15px;line-height:1.4}
+.qz-foot{flex:none;display:flex;align-items:center;gap:10px;padding:14px 20px calc(14px + env(safe-area-inset-bottom,0px));
+  border-top:1px solid var(--rule);background:var(--surface)}
+.qz-tally{flex:1;text-align:center;font-size:12.5px;color:var(--ink-3)}
+@media (max-width:420px){
+  .qz-body{padding:4px 16px 24px}
+  .qz-q{font-size:16px}
+  .opt{padding:12px 14px}
+}
+@media (prefers-reduced-motion:reduce){.qz-bar i{transition:none}}
+
+/* ---------- handing work in ---------- */
+dialog.up{width:min(540px,calc(100vw - 32px));max-height:calc(100vh - 48px);padding:0;border:1px solid var(--rule);
+  border-radius:20px;background:var(--surface);color:var(--ink);box-shadow:0 24px 60px -24px rgba(0,0,0,.45);
+  overflow:hidden;flex-direction:column}
+dialog.up[open]{display:flex}
+dialog.up::backdrop{background:rgba(13,17,14,.45);backdrop-filter:blur(2px)}
+.up-head{display:flex;gap:14px;align-items:center;padding:18px 18px 18px 20px;border-bottom:1px solid var(--rule)}
+.up-ico{width:46px;height:46px;flex:none;border-radius:50%;border:1px solid var(--rule);background:var(--surface-2);
+  display:grid;place-items:center;color:var(--ink-2)}
+.up-head h2{margin:0;font-size:17px;font-weight:600;letter-spacing:-.01em}
+.up-head p{margin:2px 0 0;font-size:12.5px;color:var(--ink-3)}
+.up-x{margin-left:auto;align-self:flex-start;width:34px;height:34px;padding:0;justify-content:center;
+  border-color:transparent;background:transparent;color:var(--ink-3)}
+.up-x:hover{color:var(--ink)}
+.up-body{padding:18px 20px;display:flex;flex-direction:column;gap:12px;overflow:auto}
+.drop{border:1.5px dashed var(--rule-2);border-radius:16px;padding:26px 18px 22px;display:flex;flex-direction:column;
+  align-items:center;gap:4px;text-align:center;cursor:pointer;color:var(--ink-3);transition:border-color .15s,background .15s}
+.drop:hover{border-color:var(--ink-4);background:var(--surface-2)}
+.drop.over{border-color:var(--accent-line);background:var(--accent-soft)}
+.drop b{font-size:15px;font-weight:500;color:var(--ink);margin-top:8px}
+.drop span{font-size:12.5px;color:var(--ink-3);max-width:44ch}
+.drop .btn{margin-top:12px}
+.up-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.up-list:empty{display:none}
+.up-item{border:1px solid var(--rule);border-radius:14px;padding:12px;display:grid;
+  grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:center}
+.up-b{display:flex;flex-direction:column;min-width:0;gap:2px}
+.up-n{font-size:13.5px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.up-meta{font-size:12px;color:var(--ink-3);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.up-meta .st{color:var(--ink-2)}
+.up-meta .st.err{color:var(--crit)}
+.up-act{width:32px;height:32px;padding:0;justify-content:center;border-color:transparent;background:transparent;color:var(--ink-3)}
+.up-act:hover{color:var(--ink);background:var(--surface-2);border-color:var(--rule)}
+.up-bar{grid-column:1/-1;height:6px;border-radius:99px;background:var(--seg-off);overflow:hidden;margin-top:8px}
+.up-bar i{display:block;height:100%;border-radius:inherit;background:var(--primary);transition:width .09s linear}
+.spin{width:11px;height:11px;flex:none;border-radius:50%;border:2px solid var(--warn-dot);border-right-color:transparent;
+  animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.okc{width:14px;height:14px;flex:none;border-radius:50%;background:var(--ok);color:#fff;display:grid;place-items:center}
+.or{display:flex;align-items:center;gap:12px;color:var(--ink-4);font:500 11px/1 var(--mono);letter-spacing:.12em;margin:4px 0}
+.or::before,.or::after{content:"";flex:1;height:1px;background:var(--rule)}
+.up-lab{font-size:13px;font-weight:500;display:flex;align-items:center;gap:6px}
+.info-i{width:15px;height:15px;border-radius:50%;background:var(--surface-3);color:var(--ink-3);font-size:10px;
+  font-weight:600;display:inline-grid;place-items:center;cursor:help}
+.url{display:flex;align-items:center;gap:8px;border:1px solid var(--rule-2);border-radius:12px;padding:4px 4px 4px 12px;color:var(--ink-3)}
+.url:focus-within{border-color:var(--accent-line);box-shadow:0 0 0 3px var(--accent-soft)}
+.url input{flex:1;min-width:0;border:0;outline:0;background:transparent;font:inherit;color:var(--ink);height:32px}
+.url input::placeholder{color:var(--ink-4)}
+.up-err{font-size:12px;color:var(--crit)}
+.up-foot{display:flex;align-items:center;gap:10px;padding:14px 20px;border-top:1px solid var(--rule);background:var(--surface-2)}
+.up-foot span{font-size:12.5px;color:var(--ink-3)}
+.up-foot .btn{margin-left:auto}
+/* on a phone it is a sheet at the bottom, where a thumb reaches it */
+@media (max-width:520px){
+  dialog.up{width:100vw;max-width:100vw;max-height:90vh;margin:auto 0 0;border-radius:20px 20px 0 0;border-bottom:0}
+  .up-head{padding:16px}
+  .up-body{padding:16px;gap:10px}
+  .up-foot{padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px))}
+  .drop{padding:20px 14px 18px}
+  .up-x{width:40px;height:40px}
+  .url input{height:40px}
+}
+
+@media (prefers-reduced-motion:reduce){
+  .drawer,.scrim,.burger i{transition:none}
+  .spin{animation:none;border-right-color:var(--warn-dot)}
+  .up-bar i{transition:none}
+}
+</style>
+</head>
+<body>
+
+<button type="button" class="burger" id="burger" aria-expanded="false" aria-controls="drawer" aria-label="Open subjects">
+  <span aria-hidden="true"><i></i><i></i><i></i></span>
+</button>
+
+<div class="scrim" id="scrim" hidden></div>
+
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-label="Subjects" hidden>
+  <nav class="subjects" id="subjects" aria-label="My subjects"></nav>
+  <nav class="extras" id="extras" aria-label="Pages">
+    <button type="button" class="item extra" data-page="announcements" aria-current="false" aria-label="Announcements">
+      <svg class="ic" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.6 4.6 6.4 8.4H5.1A1.9 1.9 0 0 0 3.2 10.3v.7a1.9 1.9 0 0 0 1.9 1.9h1.3l9.2 3.8V4.6Z"/><path d="M6.4 8.4v4.5"/><path d="M8.6 13.6v2.1a1.3 1.3 0 0 0 2.6 0v-1.1"/></svg>
+      <span class="who"><span class="name">Announcements</span></span>
+    </button>
+    <button type="button" class="item extra" data-page="schedule" aria-current="false" aria-label="Schedule">
+      <svg class="ic" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.4" y="4.6" width="13.2" height="12" rx="2.2"/><path d="M3.4 8.4h13.2M7 3v3.1M13 3v3.1"/></svg>
+      <span class="who"><span class="name">Schedule</span></span>
+    </button>
+  </nav>
+</aside>
+
+<header class="topbar">
+  <p class="whoami" id="whoami"></p>
+</header>
+
+<main id="main"></main>
+
+<dialog class="qz" id="qzDlg" aria-labelledby="qzName">
+  <div class="qz-top">
+    <span class="qz-bar" aria-hidden="true"><i id="qzFill"></i></span>
+    <span class="qz-step" id="qzStep"></span>
+    <button type="button" class="btn qz-x" id="qzClose" aria-label="Close the quiz"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m4 4 8 8m0-8-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+  </div>
+  <div class="qz-body">
+    <p class="qz-name" id="qzName"></p>
+    <span class="qz-num" id="qzNum" aria-hidden="true"></span>
+    <p class="qz-q" id="qzQ"></p>
+    <h3 class="qz-lab" id="qzLab">Answers</h3>
+    <div class="qz-a" id="qzA" role="radiogroup" aria-labelledby="qzQ"></div>
+  </div>
+  <div class="qz-foot">
+    <button type="button" class="btn" id="qzBack">Back</button>
+    <span class="qz-tally" id="qzTally"></span>
+    <button type="button" class="btn btn-primary" id="qzNext">Next</button>
+  </div>
+</dialog>
+
+<input type="file" id="matFile" multiple hidden aria-hidden="true">
+<dialog class="up" id="upDlg" aria-labelledby="upTitle">
+  <div class="up-head">
+    <span class="up-ico" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 8.5a4 4 0 0 1-.5 9.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M12 20v-8m-3 3 3-3 3 3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <div><h2 id="upTitle">Hand in work</h2><p id="upSub"></p></div>
+    <button type="button" class="btn up-x" id="upClose" aria-label="Close"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m4 4 8 8m0-8-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+  </div>
+  <div class="up-body">
+    <div class="drop" id="upDrop" role="button" tabindex="0" aria-describedby="upNote">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 8.5a4 4 0 0 1-.5 9.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M12 20v-8m-3 3 3-3 3 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <b>Choose a file or drag &amp; drop it here.</b>
+      <span id="upNote"></span>
+      <span class="btn" id="upBrowse">Browse files</span>
+    </div>
+    <ul class="up-list" id="upList" aria-live="polite"></ul>
+    <div class="or" aria-hidden="true">OR</div>
+    <label class="up-lab" for="upUrl">Import from a link <span class="info-i" title="Google Drive, YouTube or any web page. The link is handed in as it is.">i</span></label>
+    <div class="url">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M6.8 9.2a3 3 0 0 0 4.2 0l2-2a3 3 0 0 0-4.2-4.2l-.7.7M9.2 6.8a3 3 0 0 0-4.2 0l-2 2a3 3 0 0 0 4.2 4.2l.7-.7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+      <input id="upUrl" type="url" placeholder="Paste a file link" autocomplete="off">
+      <button type="button" class="btn btn-sm" id="upAddLink">Add link</button>
+    </div>
+    <p class="up-err" id="upErr" hidden>Paste a full link that starts with https://</p>
+  </div>
+  <div class="up-foot">
+    <span id="upCount">Nothing handed in yet</span>
+    <button type="button" class="btn btn-primary" id="upDone">Done</button>
+  </div>
+</dialog>
+
+<script src="orchid.js?v=2"></script>
+<script>
+/* ---------- the board's storage, read here, never written ---------- */
+const PARAMS = new URLSearchParams(location.search);
+/* signed in on this browser, with no board named in the address bar: go to the board this person
+   belongs to, on the page their role belongs on. Nobody signed in still gets the demo board. */
+if (window.Orchid && window.top === window.self) {
+  const s = Orchid.session();
+  if (s && s.school && s.level && !Orchid.params()) location.replace(Orchid.link(Orchid.HOME[s.role] || "Orchid-student.html", {}));
+}
+const MANAGED = window.Orchid && PARAMS.get("school") && Number(PARAMS.get("level")) ? { school: PARAMS.get("school"), level: Number(PARAMS.get("level")) } : null;
+const STORE = MANAGED ? Orchid.boardKey(MANAGED.school, MANAGED.level) : "classProgramBoard.v1";
+const MY_KEY = "classProgramBoard.student";        // which learner this browser is signed in as
+const POLL_LOCAL_MS = 4 * 1000;                    // fallback when the storage event does not fire
+const POLL_URL_MS = 60 * 1000;                     // how often a ?src= link is re-fetched
+
+const $ = id => document.getElementById(id);
+const esc = Orchid.esc;
+
+let DATA = null, SUB = {}, SEC = {}, TCH = {};
+const src = { kind: "local", url: PARAMS.get("src") || "", raw: "", error: "" };
+const WHO = window.Orchid && Orchid.whoami ? Orchid.whoami() : null;
+const SIGNED_IN = !!(WHO && WHO.role === "student");
+let me = SIGNED_IN ? WHO.id : "";
+if (!me) { try { me = PARAMS.get("student") || (PARAMS.get("section") ? PARAMS.get("section") + "|0" : "") || localStorage.getItem(MY_KEY) || ""; } catch (e) {} }
+
+let CUR = null;   // { sec, list } on screen
+let pick = "";    // the subject that is open
+let page = "";    // set instead when one of the pages under the subjects is open
+const PAGES = { announcements: "Announcements", schedule: "Schedule" };
+
+/* ---------- reading the board ---------- */
+function adopt(raw, kind) {
+  try {
+    const d = Orchid.normalizeBoard(typeof raw === "string" ? JSON.parse(raw) : raw);
+    const text = typeof raw === "string" ? raw : JSON.stringify(raw);
+    if (text === src.raw && kind === src.kind) return;
+    src.raw = text; src.kind = kind; src.error = "";
+    DATA = d;
+    render();
+  } catch (e) { src.error = e.message; DATA = null; render(); }
+}
+function readLocal() {
+  let raw = null;
+  try { raw = localStorage.getItem(STORE); } catch (e) {}
+  if (raw == null) { DATA = null; src.kind = "local"; src.raw = ""; render(); return; }
+  adopt(raw, "local");
+}
+async function readUrl() {
+  if (!src.url) return;
+  try {
+    const r = await fetch(src.url, { cache: "no-store" });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    adopt(await r.text(), "url");
+  } catch (e) { src.error = "Could not fetch the link: " + e.message; render(); }
+}
+function refresh() { if (src.kind === "url") readUrl(); else readLocal(); }
+/* live: the board's save() fires a storage event in every other tab of this browser */
+addEventListener("storage", e => {
+  if (e.key === STORE && src.kind === "local") readLocal();
+  else if (!page && CUR) renderOpen();   // a teacher posted to a shelf in another tab
+});
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") refresh(); });
+addEventListener("focus", refresh);
+setInterval(() => { if (src.kind === "local") readLocal(); }, POLL_LOCAL_MS);
+setInterval(() => { if (src.kind === "url") readUrl(); }, POLL_URL_MS);
+
+/* ---------- which section's subjects these are ---------- */
+const isFac = e => !!(SUB[e.subject] && SUB[e.subject].faculty);   // a teacher's Faculty period: no class for the section
+function rebuild() {
+  SUB = Object.fromEntries(DATA.subjects.map(s => [s.id, s]));
+  SEC = Object.fromEntries(DATA.sections.map(s => [s.id, s]));
+  TCH = Object.fromEntries(DATA.teachers.map(t => [t.id, t]));
+}
+// the demo board has no roster to join: the section comes straight from ?section= or the first one
+function sampleSection() {
+  const sid = String(me).split("|")[0];
+  const sec = SEC[sid] || DATA.sections[0];
+  // the demo board has no roster, so work is filed under a stable id for this section
+  if (!me) me = sec.id + "|0";
+  return { sec, note: "", name: "" };
+}
+// a school's board: the section is the one the signed-in learner joined
+function registrySection() {
+  const lvl = Orchid.levelLabel(MANAGED.level);
+  const list = Orchid.load().students.filter(s => s.school === MANAGED.school && s.level === MANAGED.level)
+    .sort((a, b) => a.section.localeCompare(b.section) || a.name.localeCompare(b.name));
+  const st = list.find(s => s.id === me) || (SIGNED_IN ? null : list[0]);
+  if (!st) return { sec: null, note: `<b>No students have joined ${esc(lvl)} yet</b><a href="${esc(Orchid.link("Orchid-join.html", { role: "student" }))}">Join as a student</a> to see your subjects.` };
+  me = st.id;
+  const sec = DATA.sections.find(x => Orchid.same(x.name, st.section));
+  if (!sec) return { sec: null, note: `<b>${esc(st.section)} is not on the ${esc(lvl)} board yet</b>It appears once the admin gives the section its adviser and opens the board.` };
+  return { sec, note: "", name: st.name };
+}
+/* every subject this section is taught, in the board's own order, with who takes it */
+function subjectsOf(sec) {
+  const seen = new Map();
+  for (const e of DATA.schedule) {
+    if (e.section !== sec.id || isFac(e)) continue;
+    const s = SUB[e.subject];
+    if (!s) continue;
+    const row = seen.get(s.id) || { sub: s, teacher: e.teacher };
+    if (!row.teacher) row.teacher = e.teacher;
+    seen.set(s.id, row);
+  }
+  const order = DATA.subjects.map(s => s.id);
+  return [...seen.values()].sort((a, b) => order.indexOf(a.sub.id) - order.indexOf(b.sub.id));
+}
+
+/* ---------- what the demo board starts with ----------
+   A school's own board is never written to from here: this fills the demo board's shelves once, so
+   the page has something to show before any teacher has posted. Clear it by deleting the
+   orchid.lessons.v1:* keys, or the flag below to have it written again.
+   "ago" is days back that it was posted; "due" is days ahead. */
+const DEMO_KEY = "classProgramBoard.demoShelves.v2";
+const DEMO = {
+  MATH: [
+    { kind: "lesson", name: "Quadratic equations.pptx", size: 2411724, ago: 3 },
+    { kind: "lesson", name: "Factoring drills.docx", size: 48200, ago: 2 },
+    { kind: "lesson", name: "Khan Academy: completing the square", url: "https://www.khanacademy.org/math/algebra", ago: 5 },
+    { kind: "lesson", name: "Module 3 - Factoring.pdf", size: 1153434, ago: 6 },
+    { kind: "lesson", name: "Quarter 1 reviewer.pdf", size: 702118, ago: 1 },
+    { kind: "quiz", name: "Long quiz 2 - Quadratics", due: 6, points: 50, ago: 1, questions: [
+      { q: "What is the factored form of x² − 5x + 6?", choices: ["(x − 2)(x − 3)", "(x + 2)(x + 3)", "(x − 1)(x − 6)", "(x + 1)(x + 6)"] },
+      { q: "How many real roots does x² + 4x + 4 = 0 have?", choices: ["One", "Two", "None", "Three"] },
+      { q: "In ax² + bx + c = 0, what is the discriminant?", choices: ["b² − 4ac", "4ac − b²", "−b / 2a", "b² + 4ac"] },
+      { q: "What are the roots of x² − 9 = 0?", choices: ["3 and −3", "9 and −9", "3 only", "0 and 9"] },
+      { q: "Which value of k makes x² + kx + 9 a perfect square trinomial?", choices: ["6", "3", "9", "18"] },
+    ] },
+    { kind: "quiz", name: "Seatwork 4", due: 2, points: 20, ago: 0, questions: [
+      { q: "Factor completely: 2x² + 8x", choices: ["2x(x + 4)", "2(x² + 8x)", "x(2x + 8x)", "2x(x + 8)"] },
+      { q: "Solve for x: (x − 4)(x + 1) = 0", choices: ["x = 4 or x = −1", "x = −4 or x = 1", "x = 4 only", "x = 0"] },
+      { q: "What is the vertex of y = (x − 2)² + 3?", choices: ["(2, 3)", "(−2, 3)", "(3, 2)", "(2, −3)"] },
+    ] },
+    { kind: "note", name: "Bring graphing paper on Friday. We start Module 4.", ago: 1 },
+  ],
+  SCI: [
+    { kind: "lesson", name: "Photosynthesis.pptx", size: 3120000, ago: 2 },
+    { kind: "lesson", name: "Laboratory safety rules.docx", size: 61000, ago: 7 },
+    { kind: "lesson", name: "Module 2 - Parts of the cell.pdf", size: 1830000, ago: 4 },
+    { kind: "quiz", name: "Quiz 3 - Cell structure", due: 4, points: 25, ago: 1, questions: [
+      { q: "Which part of the cell controls what enters and leaves it?", choices: ["Cell membrane", "Nucleus", "Vacuole", "Ribosome"] },
+      { q: "Where does photosynthesis take place?", choices: ["Chloroplast", "Mitochondrion", "Golgi body", "Nucleus"] },
+      { q: "Which structure is found in plant cells but not in animal cells?", choices: ["Cell wall", "Cell membrane", "Cytoplasm", "Nucleus"] },
+      { q: "What is often called the powerhouse of the cell?", choices: ["Mitochondrion", "Lysosome", "Nucleolus", "Vacuole"] },
+    ] },
+    { kind: "note", name: "Wear your laboratory gown on Thursday.", ago: 1 },
+  ],
+  ENG: [
+    { kind: "lesson", name: "Parts of speech.pptx", size: 1740000, ago: 4 },
+    { kind: "lesson", name: "Reading: Invictus", url: "https://www.poetryfoundation.org/poems/51642/invictus", ago: 3 },
+    { kind: "lesson", name: "Module 1 - Reading comprehension.pdf", size: 980000, ago: 8 },
+    { kind: "quiz", name: "Vocabulary quiz 2", due: 3, points: 20, ago: 2, questions: [
+      { q: "Which word is closest in meaning to “diligent”?", choices: ["Hardworking", "Careless", "Cheerful", "Quiet"] },
+      { q: "Choose the correct word: She ______ to school every day.", choices: ["walks", "walk", "walking", "walked to"] },
+      { q: "What part of speech is the underlined word in “She sings beautifully”?", choices: ["Adverb", "Adjective", "Noun", "Verb"] },
+      { q: "Which sentence uses the apostrophe correctly?", choices: ["That is Maria’s bag.", "That is Marias’ bag.", "That is Maria’s’ bag.", "That is Marias bag."] },
+    ] },
+  ],
+  FIL: [
+    { kind: "lesson", name: "Mga tayutay.pptx", size: 1620000, ago: 3 },
+    { kind: "lesson", name: "Modyul 3 - Panitikan ng Luzon.pdf", size: 1240000, ago: 5 },
+    { kind: "quiz", name: "Pagsusulit sa tayutay", due: 5, points: 25, ago: 1, questions: [
+      { q: "“Kasingtamis ng pulot ang kanyang ngiti.” Anong tayutay ito?", choices: ["Simili", "Metapora", "Personipikasyon", "Hayperbole"] },
+      { q: "Alin ang halimbawa ng personipikasyon?", choices: ["Kumakanta ang hangin.", "Siya ay parang bulaklak.", "Bulaklak ang kanyang puso.", "Umuulan nang malakas."] },
+      { q: "Ang “Ang puso niya ay bato” ay halimbawa ng:", choices: ["Metapora", "Simili", "Onomatopeya", "Pag-uyam"] },
+    ] },
+    { kind: "note", name: "Magdala ng kopya ng tula sa Biyernes.", ago: 2 },
+  ],
+  HIST: [
+    { kind: "lesson", name: "Ang Katipunan.pptx", size: 2260000, ago: 2 },
+    { kind: "lesson", name: "Module 4 - Rebolusyong Pilipino.pdf", size: 1510000, ago: 6 },
+    { kind: "quiz", name: "Quiz 2 - Mga bayani ng rebolusyon", due: 7, points: 20, ago: 1, questions: [
+      { q: "Sino ang itinuturing na Ama ng Katipunan?", choices: ["Andres Bonifacio", "Jose Rizal", "Emilio Aguinaldo", "Apolinario Mabini"] },
+      { q: "Saang taon itinatag ang Katipunan?", choices: ["1892", "1872", "1896", "1898"] },
+      { q: "Ano ang tawag sa pahayagan ng Katipunan?", choices: ["Kalayaan", "La Solidaridad", "El Filibusterismo", "Diariong Tagalog"] },
+      { q: "Sino ang kilala bilang “Utak ng Rebolusyon”?", choices: ["Apolinario Mabini", "Marcelo del Pilar", "Gregorio del Pilar", "Antonio Luna"] },
+    ] },
+  ],
+  PE: [
+    { kind: "lesson", name: "Volleyball - the basic serve.mp4", size: 18400000, ago: 3 },
+    { kind: "lesson", name: "Fitness log sheet.pdf", size: 320000, ago: 9 },
+    { kind: "quiz", name: "Physical fitness test - record sheet", due: 10, points: 30, ago: 2 },
+  ],
+  TLE: [
+    { kind: "lesson", name: "Basic hand tools.pptx", size: 2050000, ago: 5 },
+    { kind: "lesson", name: "Module 2 - Kitchen safety.pdf", size: 1120000, ago: 7 },
+    { kind: "quiz", name: "Practical exam checklist", due: 8, points: 40, ago: 1 },
+  ],
+  ICT: [
+    { kind: "lesson", name: "Spreadsheet formulas.pptx", size: 1980000, ago: 3 },
+    { kind: "lesson", name: "Module 1 - Parts of a computer.pdf", size: 1340000, ago: 6 },
+    { kind: "quiz", name: "Hands-on: formatting a worksheet", due: 4, points: 30, ago: 1 },
+  ],
+  CULI: [
+    { kind: "lesson", name: "Knife skills.pptx", size: 2400000, ago: 4 },
+    { kind: "lesson", name: "Recipe costing sheet.pdf", size: 410000, ago: 5 },
+    { kind: "quiz", name: "Plating practical", due: 6, points: 35, ago: 2 },
+  ],
+  SPRT: [
+    { kind: "lesson", name: "Warm-up routine.mp4", size: 15200000, ago: 4 },
+    { kind: "lesson", name: "Sports fest mechanics.pdf", size: 560000, ago: 3 },
+    { kind: "quiz", name: "Team sport skills check", due: 9, points: 25, ago: 1 },
+  ],
+  AMTH: [
+    { kind: "lesson", name: "Functions and relations.pptx", size: 2140000, ago: 3 },
+    { kind: "lesson", name: "Module 5 - Polynomial functions.pdf", size: 1270000, ago: 6 },
+    { kind: "quiz", name: "Long quiz - Functions", due: 5, points: 50, ago: 1 },
+  ],
+  LIT: [
+    { kind: "lesson", name: "Elements of a short story.pptx", size: 1880000, ago: 4 },
+    { kind: "lesson", name: "Module 2 - Philippine short stories.pdf", size: 1460000, ago: 7 },
+    { kind: "quiz", name: "Quiz 1 - Elements of a short story", due: 4, points: 20, ago: 2 },
+  ],
+  _: [
+    { kind: "lesson", name: "Lesson 1.pptx", size: 1500000, ago: 3 },
+    { kind: "lesson", name: "Module 1.pdf", size: 900000, ago: 5 },
+    { kind: "quiz", name: "Quiz 1", due: 5, points: 20, ago: 1 },
+  ],
+};
+/* One shelf belongs to a teacher and a subject, not to a section, so it is filled once per pair the
+   timetable actually uses: every section then finds its own teacher's shelf already stocked. */
+function seedDemo() {
+  if (MANAGED || !DATA) return;
+  try { if (localStorage.getItem(DEMO_KEY)) return; } catch (e) { return; }
+  const DAY = 24 * 60 * 60 * 1000, pairs = new Map();
+  for (const e of DATA.schedule) {
+    if (!e.teacher || !e.subject || isFac(e)) continue;
+    const k = e.teacher + "|" + e.subject;
+    if (!pairs.has(k)) pairs.set(k, { teacher: e.teacher, subject: e.subject, sections: new Set() });
+    pairs.get(k).sections.add(e.section);
+  }
+  for (const { teacher, subject } of pairs.values()) {
+    const plan = DEMO[subject] || DEMO._, on = Orchid.Shelf.all(STORE, teacher, subject);
+    if (on.length) {
+      /* Stocked by an earlier version of this seeder, before quizzes carried questions. Rather than
+         clear the shelf — a teacher may have posted to the demo board too — give each quiz the
+         questions it was meant to have, and leave everything else alone. */
+      for (const it of plan) {
+        if (it.kind !== "quiz" || !it.questions) continue;
+        const had = on.find(m => m.kind === "quiz" && m.name === it.name && !(m.questions || []).length);
+        if (had) Orchid.Shelf.update(STORE, teacher, subject, had.id, { questions: it.questions });
+      }
+      continue;
+    }
+    for (const it of plan) {
+      Orchid.Shelf.add(STORE, teacher, subject, {
+        kind: it.kind, name: it.name, size: it.size || 0, url: it.url || "",
+        due: it.due != null ? Orchid.shortDate(Date.now() + it.due * DAY) : "",
+        points: it.points || 0, posted: Date.now() - (it.ago || 0) * DAY, hidden: false,
+        questions: it.questions || [],
+      });
+    }
+  }
+  /* and a plausible share of each class has already handed those quizzes back, so the meter has a
+     class to measure. Whoever is reading is left out, so there is always something still to do. */
+  for (const { teacher, subject, sections } of pairs.values()) {
+    const quizzes = Orchid.Shelf.all(STORE, teacher, subject).filter(m => m.kind === "quiz");
+    if (!quizzes.length) continue;
+    for (const secId of sections) {
+      const sec = SEC[secId];
+      if (!sec) continue;
+      const roll = classmates(sec);
+      if (roll.length < 2) continue;
+      for (const q of quizzes) {
+        if (Orchid.Work.forItem(STORE, teacher, subject, q.id).length) continue;
+        const r = rng(secId + "|" + subject + "|" + q.name), share = 0.45 + r() * 0.4;
+        for (const c of roll.slice(1)) {
+          if (r() > share) continue;
+          Orchid.Work.add(STORE, teacher, subject, {
+            item: q.id, student: c.id, studentName: c.name, section: secId,
+            name: q.name + " - answers", size: 0, ts: Date.now() - Math.floor(r() * 3 * DAY),
+          });
+        }
+      }
+    }
+  }
+  try { localStorage.setItem(DEMO_KEY, "1"); } catch (e) {}
+}
+
+/* ---------- who else is in this section ----------
+   A joined board knows its learners. The demo board has none, so it grows the same sample roster
+   every time from the section's own id: the class is 45 unless the board says otherwise. */
+function rng(seed) { let x = 0; for (const c of String(seed)) x = (x * 31 + c.charCodeAt(0)) >>> 0;
+  return () => { x = (x * 1664525 + 1013904223) >>> 0; return x / 4294967296; }; }
+const BOY_NAMES = ["John Paul", "Mark Anthony", "Joshua", "Christian", "Jerome", "Kenneth", "Adrian", "Daniel", "Jhon Lloyd", "Angelo", "Rafael", "Justin", "Carlo", "Nathaniel", "Ivan", "Miguel", "Rodel", "Jayson", "Lorenzo", "Francis", "Emmanuel", "Reynaldo", "Bryan", "Vincent", "Gabriel", "Aldrin", "Joseph", "Ryan", "Jomar", "Kim"];
+const GIRL_NAMES = ["Maria Cristina", "Angelica", "Jessa Mae", "Princess", "Kyla", "Andrea", "Nicole", "Shaira", "Mary Grace", "Rhea", "Joanna", "Trisha", "Althea", "Bea", "Ma. Theresa", "Danica", "Kristine", "Ella", "Sophia", "Janine", "Lovely", "Hannah", "Angel", "Charmaine", "Precious", "Jasmine", "Camille", "Ashley", "Mikaela", "Rose Ann"];
+const SURNAMES = ["Santos", "Reyes", "Cruz", "Bautista", "Garcia", "Mendoza", "Torres", "Flores", "Ramos", "Gonzales", "Villanueva", "dela Cruz", "Fernandez", "Castillo", "Aquino", "Navarro", "Salazar", "Domingo", "Pascual", "Mercado", "Aguilar", "Lim", "Tan", "Ocampo", "Rivera", "Manalo", "Cabrera", "Magbanua", "Padilla", "Lagman", "Alcantara", "Cuenca", "Baltazar", "Dizon", "Yu", "Sy", "Ferrer", "Abad", "Bermudez", "Gutierrez"];
+const MOCK = {};
+function mockRoster(sec) {
+  if (MOCK[sec.id]) return MOCK[sec.id];
+  const r = rng(sec.id + "|" + sec.name);
+  const total = Number(sec.students) > 0 ? Number(sec.students) : 45;
+  const boys = Math.round(total * (0.42 + r() * 0.16));
+  const pick = list => list[Math.floor(r() * list.length)];
+  const mk = first => `${pick(first)} ${String.fromCharCode(65 + Math.floor(r() * 26))}. ${pick(SURNAMES)}`;
+  const uniq = (n, first) => { const out = new Set(); while (out.size < n) out.add(mk(first));
+    return [...out].sort((a, b) => a.split(" ").pop().localeCompare(b.split(" ").pop())); };
+  return MOCK[sec.id] = [...uniq(boys, BOY_NAMES), ...uniq(total - boys, GIRL_NAMES)];
+}
+// every learner in this section, as { id, name } — the id is what a handed-in row is filed under
+function classmates(sec) {
+  if (MANAGED) {
+    return Orchid.load().students
+      .filter(x => x.school === MANAGED.school && x.level === MANAGED.level && x.enrolled && Orchid.same(x.section, sec.name))
+      .map(x => ({ id: x.id, name: x.name }))
+      .sort((a, b) => Orchid.surname(a.name).localeCompare(Orchid.surname(b.name)));
+  }
+  return mockRoster(sec).map((name, i) => ({ id: sec.id + "|" + i, name }));
+}
+
+/* ---------- drawing ---------- */
+function render() {
+  if (!DATA) return note(src.error
+    ? `<b>That class program could not be read</b>${esc(src.error)}`
+    : `<b>No class program yet</b>${MANAGED ? "Your subjects appear here once this level's admin opens the board."
+      : `Open the <a href="Orchid-admin.html">class program board</a> in this browser once, so it saves its program here.`}`);
+  rebuild();
+  seedDemo();
+  if (!DATA.sections.length) return note(`<b>No sections yet</b>Your subjects appear here once the admin adds sections under Setup.`);
+  const { sec, note: msg, name } = MANAGED ? registrySection() : sampleSection();
+  if (!sec) return note(msg);
+
+  const list = subjectsOf(sec);
+  CUR = { sec, list, name };
+  document.title = (name || sec.name || "My subjects") + " · My Schedule · " + (DATA.school.name || "Orchid");
+  // the bar at the top says whose page this is: the learner if the board knows them, else the section
+  $("whoami").innerHTML = `<b>${esc(name || sec.name || "")}</b>` +
+    `<span>${esc([name ? sec.name : "", DATA.school.name].filter(Boolean).join(" · "))}</span>`;
+
+  if (!list.length) return note(`<b>No subjects yet</b>${esc(sec.name)} has no classes on the board. They appear here as the admin places them.`);
+  if (!list.some(r => r.sub.id === pick)) pick = list[0].sub.id;
+
+  $("subjects").innerHTML = list.map(r => {
+    const t = TCH[r.teacher];
+    return `<button type="button" class="item subject" data-sub="${esc(r.sub.id)}" style="--h:${r.sub.hue}" aria-current="${!page && r.sub.id === pick}"
+      aria-label="${esc(r.sub.name + ", " + (t ? t.name : "teacher to be announced"))}">
+      ${ICON.book}
+      <span class="who">
+        <span class="name">${esc(r.sub.name)}</span>
+        <span class="tch">${esc(t ? t.name : "Teacher to be announced")}</span>
+      </span>
+    </button>`;
+  }).join("");
+  markOpen();
+  renderOpen();
+}
+/* one row is marked at a time, whether it is a subject or a page */
+function markOpen() {
+  $("subjects").querySelectorAll(".subject").forEach(x => x.setAttribute("aria-current", String(!page && x.dataset.sub === pick)));
+  $("extras").querySelectorAll(".extra").forEach(x => x.setAttribute("aria-current", String(x.dataset.page === page)));
+}
+function note(html) {
+  CUR = null; pick = "";
+  $("whoami").innerHTML = "";
+  $("subjects").innerHTML = `<p class="drawer-note">${html}</p>`;
+  $("main").innerHTML = "";
+}
+/* ---------- the shelf a teacher keeps for this subject ----------
+   One shelf holds everything they posted, so the four headings below are a split of the same list:
+   a lesson that is a PDF is filed under PDFs and not repeated under Lessons. */
+/* ---------- the glyphs, drawn once and used by name ---------- */
+const ICON = (() => {
+  const svg = d => `<svg class="ic" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" ` +
+    `stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  return {
+    book: svg(`<path d="M10 6.4v9.2"/><path d="M10 6.4C8.8 5.1 7.1 4.5 4.9 4.5H3.2v9.2h1.7c2.2 0 3.9.6 5.1 1.9"/><path d="M10 6.4c1.2-1.3 2.9-1.9 5.1-1.9h1.7v9.2h-1.7c-2.2 0-3.9.6-5.1 1.9"/>`),
+    doc: svg(`<path d="M11.4 2.9H6.6a1.6 1.6 0 0 0-1.6 1.6v11a1.6 1.6 0 0 0 1.6 1.6h6.8a1.6 1.6 0 0 0 1.6-1.6V6.4l-3.6-3.5Z"/><path d="M11.3 3v3.1a.8.8 0 0 0 .8.8h3"/>`),
+    quiz: svg(`<path d="M7.6 4.1H6.2A1.6 1.6 0 0 0 4.6 5.7v9.8a1.6 1.6 0 0 0 1.6 1.6h7.6a1.6 1.6 0 0 0 1.6-1.6V5.7a1.6 1.6 0 0 0-1.6-1.6h-1.4"/><rect x="7.6" y="2.6" width="4.8" height="3" rx="1.1"/><path d="m7.9 11.3 1.5 1.5 2.9-3.1"/>`),
+    mega: svg(`<path d="M15.6 4.6 6.4 8.4H5.1A1.9 1.9 0 0 0 3.2 10.3v.7a1.9 1.9 0 0 0 1.9 1.9h1.3l9.2 3.8V4.6Z"/><path d="M6.4 8.4v4.5"/><path d="M8.6 13.6v2.1a1.3 1.3 0 0 0 2.6 0v-1.1"/>`),
+    cal: svg(`<rect x="3.4" y="4.6" width="13.2" height="12" rx="2.2"/><path d="M3.4 8.4h13.2M7 3v3.1M13 3v3.1"/>`),
+  };
+})();
+
+// a quiz carries no file of its own unless the teacher attached one
+const typeOf = m => m.url ? "link"
+  : m.kind === "quiz" && !/\.[a-z0-9]+$/i.test(m.name || "") ? "quiz"
+  : Orchid.ftype(m.name);
+const isPdf = m => !m.url && Orchid.ftype(m.name) === "pdf";
+const fileMeta = m => [m.url ? "Link" : Orchid.fsize(m.size), Orchid.ago(m.posted)].filter(Boolean).join(" · ");
+const quizMeta = m => [m.points ? m.points + " points" : "", Orchid.ago(m.posted)].filter(Boolean).join(" · ");
+// a short code for the subject's tile: its own short name when there is one, else its initials
+function subCode(sub) {
+  const sh = String(sub.short || "").trim();
+  if (sh && sh.length <= 4) return sh;
+  const w = String(sub.name || "").split(/\s+/).filter(Boolean);
+  const c = w.length > 1 ? w.map(x => x[0]).join("") : String(sub.name || "?").slice(0, 3);
+  return c.toUpperCase().slice(0, 4);
+}
+
+function matRow(m, meta, pill) {
+  const name = m.url
+    ? `<a href="${esc(m.url)}" target="_blank" rel="noopener noreferrer">${esc(m.name || m.url)}</a>`
+    : esc(m.name || "Untitled");
+  const line = meta(m), ty = typeOf(m);
+  return `<li class="mat"><span class="tag ${esc(ty)}">${esc(ty.toUpperCase())}</span>` +
+    `<span class="mat-b"><span class="mat-n">${name}</span>` +
+    `${line ? `<span class="mat-s">${esc(line)}</span>` : ""}</span>${pill ? pill(m) : ""}</li>`;
+}
+// an announcement is a message, not a file, so it carries no type tag
+const noteRow = m => `<li class="note"><span class="note-t">${esc(m.name)}</span>` +
+  `<span class="mat-s">${esc(Orchid.ago(m.posted))}</span></li>`;
+const fileRow = m => matRow(m, fileMeta);
+
+function shelfSection(title, icon, items, row, empty, action, lead) {
+  return `<section class="sec">
+    <div class="sec-h">${icon}<h2>${esc(title)}</h2>${action || ""}</div>
+    ${items.length ? (lead || "") + `<ul>${items.map(row).join("")}</ul>` : `<p class="none">${esc(empty)}</p>`}
+  </section>`;
+}
+
+// what the menu has open: one of the pages, or a subject
+function renderOpen() {
+  if (page) {
+    $("main").innerHTML = `<div class="open-sub">
+      <span class="hd"><h1>${esc(PAGES[page] || page)}</h1>
+      <p>Not built yet.</p></span>
+    </div>`;
+    return;
+  }
+  const r = CUR && CUR.list.find(x => x.sub.id === pick);
+  if (!r) { $("main").innerHTML = `<p class="blank">Open the menu to pick a subject.</p>`; return; }
+  const t = TCH[r.teacher];
+  const who = t ? Orchid.surname(t.name) : "Your teacher";
+  const all = r.teacher ? Orchid.Shelf.forLearners(STORE, r.teacher, r.sub.id) : [];
+  const lessons = all.filter(m => m.kind === "lesson" && !isPdf(m));
+  const pdfs = all.filter(m => m.kind === "lesson" && isPdf(m));
+  const quizzes = all.filter(m => m.kind === "quiz");
+  const notes = all.filter(m => m.kind === "note");
+  // what this learner already handed back, so a quiz can say where it stands
+  const mine = r.teacher ? Orchid.Work.mine(STORE, r.teacher, r.sub.id, me) : [];
+  const workFor = m => mine.find(w => w.item === m.id);
+  const handed = m => !!workFor(m);
+  const quizPill = m => {
+    const w = workFor(m);
+    if (w) return `<span class="pill done">${esc(w.of ? "Answered " + w.answered + "/" + w.of : "Handed in")}</span>`;
+    return m.due ? `<span class="pill due">Due ${esc(m.due)}</span>` : "";
+  };
+  const CHEV = `<svg class="chev" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 5 5 5-5 5"/></svg>`;
+  const quizRow = m => `<li><button type="button" class="mat" data-quiz="${esc(m.id)}"
+      aria-label="${esc(m.name + ", " + (handed(m) ? "handed in" : m.due ? "due " + m.due : "open") + ". Hand in work.")}">
+      <span class="tag quiz">QUIZ</span>
+      <span class="mat-b"><span class="mat-n">${esc(m.name)}</span>
+      ${quizMeta(m) ? `<span class="mat-s">${esc(hasQuestions(m) ? m.questions.length + " questions · " + quizMeta(m) : quizMeta(m))}</span>` : ""}</span>
+      ${quizPill(m)}${CHEV}</button></li>`;
+  const handIn = `<button type="button" class="btn btn-sm" data-submit-free>Hand in</button>`;
+
+  /* the meter: one bar per classmate. A classmate counts as up to date only once every quiz posted
+     for this subject is back; the bar for whoever is reading sits first and carries a ring. */
+  const roll = classmates(CUR.sec), qTotal = quizzes.length;
+  const back = {};   // student id -> the set of quizzes they have handed back
+  for (const w of Orchid.Work.all(STORE, r.teacher, r.sub.id)) {
+    if (!w.student || !w.item) continue;
+    (back[w.student] = back[w.student] || new Set()).add(w.item);
+  }
+  const allIn = id => back[id] && quizzes.every(m => back[id].has(m.id));
+  const inIds = new Set(roll.filter(c => allIn(c.id)).map(c => c.id));
+  const inCount = inIds.size;
+  const iAmIn = inIds.has(me);
+  const progStrip = qTotal && roll.length ? `<div class="prog">
+    <div class="prog-row"><span class="lab">Classmates up to date</span>
+      <span class="frac${inCount ? "" : " none"}">${inCount} of ${roll.length}</span></div>
+    <div class="meter" aria-hidden="true">${
+      Array.from({ length: roll.length }, (_, i) =>
+        `<i class="${i === 0 && iAmIn ? "me" : i < inCount ? "on" : ""}"></i>`).join("")}</div>
+  </div>` : "";
+
+  $("main").innerHTML = `<div class="open-sub" style="--h:${r.sub.hue}">
+    <span class="swatch" aria-hidden="true">${esc(subCode(r.sub))}</span>
+    <span class="hd">
+      <h1>${esc(r.sub.name)}</h1>
+      <p>${esc(t ? t.name : "Teacher to be announced")}</p>
+    </span>
+  </div>
+  ${shelfSection("Lessons", ICON.book, lessons, fileRow, who + " has not posted a lesson yet.")}
+  ${shelfSection("PDFs", ICON.doc, pdfs, fileRow, "No PDF handouts yet.")}
+  ${shelfSection("Quizzes", ICON.quiz, quizzes, quizRow, "Nothing to answer right now.", r.teacher ? handIn : "", progStrip)}
+  ${shelfSection("Announcements", ICON.mega, notes, noteRow, who + " has not posted an announcement yet.")}`;
+}
+
+/* ---------- opening and closing the drawer ---------- */
+let lastFocus = null;
+function setDrawer(open) {
+  const d = $("drawer"), s = $("scrim"), b = $("burger");
+  b.setAttribute("aria-expanded", String(open));
+  b.setAttribute("aria-label", open ? "Close subjects" : "Open subjects");
+  document.body.classList.toggle("locked", open);
+  if (open) {
+    lastFocus = document.activeElement;
+    d.hidden = false; s.hidden = false;
+    void d.offsetWidth;   // flush the closed state so it slides; rAF would not fire on an unpainted page
+    d.classList.add("on"); s.classList.add("on");
+    (d.querySelector(".item[aria-current='true']") || d.querySelector(".item") || d).focus();
+  } else {
+    d.classList.remove("on"); s.classList.remove("on");
+    const done = () => { d.hidden = true; s.hidden = true; };
+    if (matchMedia("(prefers-reduced-motion:reduce)").matches) done();
+    else setTimeout(done, 220);
+    if (lastFocus && lastFocus.isConnected) lastFocus.focus(); else b.focus();
+  }
+}
+const isOpen = () => $("burger").getAttribute("aria-expanded") === "true";
+$("burger").onclick = () => setDrawer(!isOpen());
+$("scrim").onclick = () => setDrawer(false);
+addEventListener("keydown", e => {
+  if (!isOpen()) return;
+  if (e.key === "Escape") { e.preventDefault(); setDrawer(false); return; }
+  if (e.key !== "Tab") return;
+  // the drawer holds focus while it is open
+  const f = [$("burger"), ...$("drawer").querySelectorAll("button,a,[tabindex]:not([tabindex='-1'])")];
+  if (!f.length) return;
+  const first = f[0], last = f[f.length - 1];
+  if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+});
+$("drawer").addEventListener("click", e => {
+  const b = e.target.closest("[data-sub],[data-page]");
+  if (!b) return;
+  if (b.dataset.page) page = b.dataset.page;
+  else { page = ""; pick = b.dataset.sub; }
+  markOpen();
+  renderOpen();
+  setDrawer(false);
+});
+
+/* ---------- answering a quiz ----------
+   A quiz that carries questions is answered here, one at a time. What is handed back is the list of
+   chosen answers, filed exactly like a handed-in file: same shelf, same row shape, so the teacher's
+   page reads both the same way. Nothing here knows the correct answers; the key stays with the teacher. */
+const QZ = { item: null, teacher: "", subject: "", hue: 150, i: 0, picks: [] };
+const hasQuestions = m => Array.isArray(m.questions) && m.questions.length > 0;
+
+function openQuiz(m, r) {
+  const t = TCH[r.teacher];
+  const was = Orchid.Work.mine(STORE, r.teacher, r.sub.id, me).find(w => w.item === m.id);
+  QZ.item = m; QZ.teacher = r.teacher; QZ.subject = r.sub.id; QZ.hue = r.sub.hue; QZ.i = 0;
+  QZ.picks = Array.isArray(was && was.answers) ? was.answers.slice() : [];
+  $("qzDlg").style.setProperty("--h", r.sub.hue);
+  $("qzName").textContent = [m.name, r.sub.name, t ? t.name : ""].filter(Boolean).join(" · ");
+  qzDraw();
+  $("qzDlg").showModal();
+}
+function qzDraw() {
+  const qs = QZ.item.questions, n = qs.length, q = qs[QZ.i], last = QZ.i === n - 1;
+  $("qzFill").style.width = Math.round((QZ.i + 1) / n * 100) + "%";
+  $("qzStep").textContent = (QZ.i + 1) + " / " + n;
+  $("qzNum").textContent = QZ.i + 1;
+  $("qzQ").textContent = q.q;
+  $("qzA").innerHTML = q.choices.map((c, j) => `<label class="opt">
+    <input type="radio" name="qz" value="${j}"${QZ.picks[QZ.i] === j ? " checked" : ""}>
+    <span class="dot" aria-hidden="true"></span><span class="txt">${esc(c)}</span></label>`).join("");
+  $("qzBack").disabled = QZ.i === 0;
+  $("qzBack").style.visibility = QZ.i === 0 ? "hidden" : "";
+  $("qzNext").textContent = last ? "Hand in" : "Next";
+  const done = QZ.picks.filter(x => x != null).length;
+  $("qzTally").textContent = done === n ? "All " + n + " answered" : done + " of " + n + " answered";
+}
+function qzFinish() {
+  const r = CUR && CUR.list.find(x => x.sub.id === QZ.subject);
+  // answering again replaces the earlier attempt rather than filing a second one
+  Orchid.Work.mine(STORE, QZ.teacher, QZ.subject, me)
+    .filter(w => w.item === QZ.item.id)
+    .forEach(w => Orchid.Work.remove(STORE, QZ.teacher, QZ.subject, w.id));
+  const n = QZ.item.questions.length, done = QZ.picks.filter(x => x != null).length;
+  Orchid.Work.add(STORE, QZ.teacher, QZ.subject, {
+    item: QZ.item.id, student: me, studentName: (CUR && CUR.name) || "", section: CUR ? CUR.sec.id : "",
+    name: QZ.item.name + " - answers", size: 0, answers: QZ.picks.slice(), answered: done, of: n,
+  });
+  $("qzDlg").close();
+  renderOpen();
+}
+$("qzA").addEventListener("change", e => {
+  if (!e.target.name) return;
+  QZ.picks[QZ.i] = Number(e.target.value);
+  const n = QZ.item.questions.length, done = QZ.picks.filter(x => x != null).length;
+  $("qzTally").textContent = done === n ? "All " + n + " answered" : done + " of " + n + " answered";
+});
+$("qzBack").onclick = () => { if (QZ.i > 0) { QZ.i--; qzDraw(); document.querySelector(".qz-body").scrollTop = 0; } };
+$("qzNext").onclick = () => {
+  if (QZ.i < QZ.item.questions.length - 1) { QZ.i++; qzDraw(); document.querySelector(".qz-body").scrollTop = 0; }
+  else qzFinish();
+};
+$("qzClose").onclick = () => $("qzDlg").close();
+
+/* ---------- handing work back ----------
+   It goes onto the same shelf the quiz came off: the teacher of this subject, and their learning
+   area. The row carries the learner's name and section, which is how the teacher's page groups it.
+   The file itself stays on this device; what travels is its name, its size and the time. */
+const UP_LIMIT = 50 * 1024 * 1024;
+const UP = { items: [], ctx: null, seq: 0 };
+const upSize = b => b ? Orchid.fsize(b) : "0 KB";
+const OKC = `<span class="okc" aria-hidden="true"><svg width="8" height="8" viewBox="0 0 10 10" fill="none"><path d="m2 5.2 2 2L8 3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`;
+
+// the quiz that was tapped, or the card's own button for work that answers no quiz
+function openSubmit(quizId) {
+  const r = CUR && CUR.list.find(x => x.sub.id === pick);
+  if (!r || !r.teacher) return;
+  const t = TCH[r.teacher];
+  const q = quizId ? Orchid.Shelf.forLearners(STORE, r.teacher, r.sub.id).find(x => x.id === quizId) : null;
+  openUpload({
+    title: q ? "Hand in " + q.name : "Hand in work",
+    sub: `To ${t ? t.name : "your teacher"}, ${r.sub.name}` + (q && q.due ? `, due ${q.due}` : ""),
+    note: "PDF, Word, PowerPoint, Excel, photos and video, up to 50 MB. Or paste a link.",
+    // what is already on the teacher's shelf for this quiz, so it can be taken back
+    have: Orchid.Work.mine(STORE, r.teacher, r.sub.id, me).filter(w => w.item === (q ? q.id : "")),
+    save: m => Orchid.Work.add(STORE, r.teacher, r.sub.id, Object.assign({}, m,
+      { item: q ? q.id : "", student: me, studentName: CUR.name || "", section: CUR.sec.id })),
+    remove: id => Orchid.Work.remove(STORE, r.teacher, r.sub.id, id),
+    after: () => renderOpen(),
+  });
+}
+function openUpload(ctx) {
+  UP.ctx = ctx;
+  UP.items = (ctx.have || []).map(w => ({ id: "u" + (UP.seq++), name: w.name, size: w.size, url: w.url || "",
+    done: w.size, state: "ok", saved: w.id, ctx }));
+  $("upTitle").textContent = ctx.title; $("upSub").textContent = ctx.sub; $("upNote").textContent = ctx.note;
+  $("upUrl").value = ""; $("upErr").hidden = true;
+  renderUp();
+  $("upDlg").showModal();
+}
+function upAdd(files) {
+  const ctx = UP.ctx;
+  for (const f of files) {
+    const it = { id: "u" + (UP.seq++), name: f.name, size: f.size, done: 0, state: f.size > UP_LIMIT ? "error" : "up", ctx };
+    UP.items.unshift(it);
+    if (it.state === "up") upRun(it);
+  }
+  renderUp();
+}
+// the file stays on this device: the bar paces itself by size, then the entry is saved
+function upRun(it) {
+  const ms = Math.min(2600, 700 + it.size / 2048), t0 = performance.now();
+  it.timer = setInterval(() => {
+    const p = Math.min(1, (performance.now() - t0) / ms);
+    it.done = Math.round(it.size * p);
+    if (p >= 1) { clearInterval(it.timer); it.state = "ok"; it.saved = it.ctx.save({ name: it.name, size: it.size }); it.ctx.after(); }
+    if (UP.items.includes(it)) renderUp();
+  }, 90);
+}
+function upLink() {
+  const v = $("upUrl").value.trim(); let u = null;
+  try { u = new URL(v); } catch (e) {}
+  if (!u || !/^https?:$/.test(u.protocol)) { $("upErr").hidden = false; $("upUrl").focus(); return; }
+  $("upErr").hidden = true;
+  const ctx = UP.ctx, name = (u.hostname.replace(/^www\./, "") + u.pathname).replace(/\/$/, "");
+  const it = { id: "u" + (UP.seq++), name, size: 0, done: 0, state: "ok", url: u.href, ctx };
+  it.saved = ctx.save({ name, size: 0, url: u.href });
+  UP.items.unshift(it); ctx.after();
+  $("upUrl").value = "";
+  renderUp();
+}
+function upRemove(id) {
+  const it = UP.items.find(x => x.id === id);
+  if (!it) return;
+  if (it.state === "up") clearInterval(it.timer);
+  if (it.state === "ok" && it.saved) { it.ctx.remove(it.saved); it.ctx.after(); }
+  UP.items = UP.items.filter(x => x !== it);
+  renderUp();
+}
+function renderUp() {
+  const X = `<svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m4 4 8 8m0-8-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>`;
+  const BIN = `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5M6.8 7v4M9.2 7v4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  $("upList").innerHTML = UP.items.map(it => {
+    const ty = it.url ? "link" : Orchid.ftype(it.name);
+    const meta = it.state === "up" ? `${upSize(it.done)} of ${upSize(it.size)} · <span class="spin" aria-hidden="true"></span><span class="st">Uploading…</span>`
+      : it.state === "error" ? `${upSize(it.size)} · <span class="st err">Too large. The limit is 50 MB.</span>`
+      : it.url ? `Link · ${OKC}<span class="st">Handed in</span>` : `${upSize(it.size)} of ${upSize(it.size)} · ${OKC}<span class="st">Handed in</span>`;
+    const verb = it.state === "ok" ? "Take back" : it.state === "up" ? "Cancel" : "Dismiss";
+    return `<li class="up-item"><span class="tag ${esc(ty)}">${esc(ty.toUpperCase())}</span>
+      <span class="up-b"><span class="up-n" title="${esc(it.name)}">${esc(it.name)}</span><span class="up-meta">${meta}</span></span>
+      <button type="button" class="btn up-act" data-up-rm="${it.id}" aria-label="${verb} ${esc(it.name)}" title="${verb}">${it.state === "ok" ? BIN : X}</button>
+      ${it.state === "up" ? `<span class="up-bar" aria-hidden="true"><i style="width:${Math.round(it.done / it.size * 100)}%"></i></span>` : ""}</li>`;
+  }).join("");
+  const ok = UP.items.filter(x => x.state === "ok").length, going = UP.items.filter(x => x.state === "up").length;
+  $("upCount").textContent = going ? `Uploading ${going} file${going === 1 ? "" : "s"}…`
+    : ok ? `${ok} handed in` : "Nothing handed in yet";
+}
+$("main").addEventListener("click", e => {
+  const b = e.target.closest("[data-quiz]");
+  if (b) {
+    const r = CUR && CUR.list.find(x => x.sub.id === pick);
+    const m = r && Orchid.Shelf.forLearners(STORE, r.teacher, r.sub.id).find(x => x.id === b.dataset.quiz);
+    if (m && hasQuestions(m)) openQuiz(m, r); else openSubmit(b.dataset.quiz);
+    return;
+  }
+  if (e.target.closest("[data-submit-free]")) openSubmit("");
+});
+$("upDrop").addEventListener("click", () => $("matFile").click());
+$("upDrop").addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("matFile").click(); } });
+$("upDrop").addEventListener("dragover", e => { e.preventDefault(); $("upDrop").classList.add("over"); });
+$("upDrop").addEventListener("dragleave", () => $("upDrop").classList.remove("over"));
+$("upDrop").addEventListener("drop", e => { e.preventDefault(); $("upDrop").classList.remove("over"); if (e.dataTransfer.files.length) upAdd([...e.dataTransfer.files]); });
+$("matFile").addEventListener("change", e => { if (e.target.files.length) upAdd([...e.target.files]); e.target.value = ""; });
+$("upList").addEventListener("click", e => { const b = e.target.closest("[data-up-rm]"); if (b) upRemove(b.dataset.upRm); });
+$("upAddLink").onclick = upLink;
+$("upUrl").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); upLink(); } });
+$("upClose").onclick = $("upDone").onclick = () => $("upDlg").close();
+$("upDlg").addEventListener("click", e => { if (e.target === $("upDlg")) $("upDlg").close(); });   // a click on the backdrop
+
+/* start: a published program given as ?src=URL in the address bar, otherwise this browser's board */
+if (src.url) { src.kind = "url"; readUrl(); } else readLocal();
+</script>
+</body>
+</html>
