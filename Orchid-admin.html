@@ -717,7 +717,9 @@ body.dragout .board{outline:2px dashed var(--crit);outline-offset:-2px}
 <dialog id="dlg" aria-labelledby="dlgTitle"></dialog>
 <input type="file" id="importFile" accept=".json,application/json" class="hidden">
 
-<script src="orchid.js?v=2"></script>
+<script src="vendor/supabase.js"></script>
+<script src="orchid.js?v=3"></script>
+<script src="orchid-cloud.js"></script>
 <script>
 /* ---------- constants & helpers ---------- */
 // ?school=…&level=… opens that school's year-level board, built from the onboarding registry (orchid.js); without them, the demo
@@ -1154,7 +1156,12 @@ function followRegistry(d) {
   return d;
 }
 let DATA = load();
-function save() { DATA.updatedAt = Date.now(); try { localStorage.setItem(STORE, JSON.stringify(DATA)); } catch (e) {} }
+function save() {
+  DATA.updatedAt = Date.now();
+  try { localStorage.setItem(STORE, JSON.stringify(DATA)); } catch (e) {}
+  if (Orchid.cloud) Orchid.cloud.changed(STORE);   // a joined school's board goes up to its project
+}
+let CODES = null;   // the school's join codes, once its project says this device may see them
 
 /* ---------- derived lookups, rebuilt on every render ---------- */
 let SUB, SEC, TCH, CARD, HOME_ROOMS, ROOMS, CONFLICTS;
@@ -1275,7 +1282,10 @@ function masthead() {
   $("schoolName").textContent = n;
   $("seal").textContent = (n.trim()[0] || "?").toUpperCase();
   const consoleLink = MANAGED ? ` · <a href="${esc(Orchid.link("Orchid-join.html", { role: "admin" }))}">Switch level</a>` : "";
-  $("schoolSub").innerHTML = esc([MANAGED ? Orchid.levelLabel(MANAGED.level) + " board" : "", DATA.school.division, DATA.school.sy].filter(Boolean).join(" · ")) + consoleLink;
+  // a school that syncs shows the code teachers and learners join with; the link opens the join page with it filled in
+  const code = CODES && CODES.code ? Orchid.cloud.formatCode(CODES.code) : "";
+  const codeLink = code ? ` · Join code <a href="Orchid-join.html?code=${esc(code)}" title="Admin code: ${esc(Orchid.cloud.formatCode(CODES.adminCode))}">${esc(code)}</a>` : "";
+  $("schoolSub").innerHTML = esc([MANAGED ? Orchid.levelLabel(MANAGED.level) + " board" : "", DATA.school.division, DATA.school.sy].filter(Boolean).join(" · ")) + codeLink + consoleLink;
   $("footSchool").textContent = n;
 }
 
@@ -3055,4 +3065,9 @@ $("roleTeacher").onclick = () => { state.role = "teacher"; render(); };
 render();
 // a browser that has never saved this board gets the starter program written once, so the teacher page can read it
 try { if (!localStorage.getItem(STORE)) save(); } catch (e) {}
+// a school that syncs: show its join code, and take in teachers and learners who join from other devices
+if (MANAGED && Orchid.cloud && Orchid.cloud.isShared(MANAGED.school)) {
+  Orchid.cloud.codes(MANAGED.school).then(c => { if (c) { CODES = c; masthead(); } });
+  addEventListener("storage", e => { if (e.key === Orchid.KEY) { followRegistry(DATA); masthead(); render(); } });
+}
 </script>

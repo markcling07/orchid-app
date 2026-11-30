@@ -139,10 +139,12 @@ a{color:var(--accent-ink)}
     <div class="card-b" id="body"></div>
   </div>
 
-  <p class="legal">Everything here is kept in this browser. Open the same browser to come back to it.</p>
+  <p class="legal" id="legal">Everything here is kept in this browser. Open the same browser to come back to it.</p>
 </div>
 
-<script src="orchid.js?v=2"></script>
+<script src="vendor/supabase.js"></script>
+<script src="orchid.js?v=3"></script>
+<script src="orchid-cloud.js"></script>
 <script>
 /* ---------- the way in ----------
    Four steps: the school, the role, the year level, then who you are. The last step signs you in
@@ -156,7 +158,10 @@ const ROLES = [
   { id: "teacher", label: "Teacher", note: "Follows the program, posts lessons and quizzes" },
   { id: "student", label: "Student", note: "Sees their own week, their teachers and their class" },
 ];
-const st = { step: 0, school: "", newSchool: "", role: "", level: 0, who: "", err: "" };
+const st = { step: 0, school: "", newSchool: "", code: "", role: "", level: 0, who: "", err: "" };
+// set when this Orchid has a Supabase project (orchid-cloud.js): a school is joined with its code, and syncs
+const CLOUD = Orchid.cloud;
+const shared = id => !!(CLOUD && CLOUD.isShared(id));
 // what a person joining for the first time types; kept across redraws so a stray tap does not lose it
 const form = { name: "", number: "", subject: "", advisory: "", section: "", gender: "" };
 
@@ -186,7 +191,8 @@ function renderResume() {
 
 /* ---------- the steps ---------- */
 const STEP_TITLES = [
-  ["Join your school", "Pick the school you belong to, or add it if it is not listed yet."],
+  ["Join your school", CLOUD ? "Enter the code your school gave you, or add your school if it is new to Orchid."
+    : "Pick the school you belong to, or add it if it is not listed yet."],
   ["What do you do here?", "This decides which page you land on and what you can change."],
   ["Which year level?", "Each year level has its own class program board."],
   ["Who are you?", "Pick your name if you have joined before, or add yourself to the list."],
@@ -211,38 +217,54 @@ function wireFoot(go) {
   if ($("back")) $("back").onclick = back;
   if ($("go")) $("go").onclick = go;
 }
+// while the school's project answers: the button says what is happening and cannot be pressed twice
+function busy(label) { const go = $("go"); if (go) { go.disabled = true; go.textContent = label; } }
 
 /* step 1: the school */
 function drawSchool() {
-  const schools = reg().schools;
+  // with a project, the list is the schools this device has joined; the rest are reached by code
+  const schools = reg().schools.filter(s => !CLOUD || shared(s.id));
+  const ready = () => !!(st.school || st.newSchool.trim() || st.code.trim());
   $("body").innerHTML = `
     ${schools.length ? `<div class="opts">${schools.map(s => `
-      <button type="button" class="opt" data-school="${esc(s.id)}" aria-pressed="${s.id === st.school && !st.newSchool}">
+      <button type="button" class="opt" data-school="${esc(s.id)}" aria-pressed="${s.id === st.school && !st.newSchool && !st.code}">
         <span class="mark">${esc(Orchid.schoolInitials(s.name))}</span>
         <span class="ob"><span class="on">${esc(s.name)}</span>
           <span class="os">${countAt(s.id)}</span></span>
-      </button>`).join("")}</div>` : `<div class="note">No school has been set up in this browser yet. Add yours below to start.</div>`}
+      </button>`).join("")}</div>` : `<div class="note">${CLOUD ? "This device has not joined a school yet."
+      : "No school has been set up in this browser yet. Add yours below to start."}</div>`}
+    ${CLOUD ? `<div class="field">
+      <label for="code">${schools.length ? "Or enter a school code" : "School code"}</label>
+      <input class="inp mono" id="code" placeholder="ABCD-EFGH" value="${esc(st.code)}" autocomplete="off" autocapitalize="characters" spellcheck="false">
+    </div>` : ""}
     <div class="field">
-      <label for="newSchool">${schools.length ? "Or add a school" : "School name"}</label>
+      <label for="newSchool">${schools.length || CLOUD ? "Or add a school" : "School name"}</label>
       <input class="inp" id="newSchool" placeholder="Fatima National High School" value="${esc(st.newSchool)}" autocomplete="organization">
     </div>
-    ${footHtml("Continue", !!(st.school || st.newSchool.trim()))}`;
+    ${footHtml("Continue", ready())}`;
   $("body").querySelectorAll("[data-school]").forEach(b => b.onclick = () => {
-    st.school = b.dataset.school; st.newSchool = ""; st.err = ""; draw();
+    st.school = b.dataset.school; st.newSchool = ""; st.code = ""; st.err = ""; draw();
   });
-  $("newSchool").oninput = e => {
-    st.newSchool = e.target.value;
-    if (st.newSchool.trim()) st.school = "";
-    const go = $("go"); if (go) go.disabled = !(st.school || st.newSchool.trim());
+  const typed = (field, other) => e => {
+    st[field] = e.target.value;
+    if (st[field].trim()) { st.school = ""; st[other] = ""; if ($(other)) $(other).value = ""; }
+    const go = $("go"); if (go) go.disabled = !ready();
     $("body").querySelectorAll("[data-school]").forEach(b => b.setAttribute("aria-pressed", "false"));
   };
-  wireFoot(() => {
-    if (st.newSchool.trim()) {
-      const d = reg(), s = Orchid.ensureSchool(d, st.newSchool);
-      Orchid.save(d);
-      st.school = s.id; st.newSchool = "";
-    }
-    if (!st.school) { st.err = "Pick a school, or type the name of a new one."; return draw(); }
+  $("newSchool").oninput = typed("newSchool", "code");
+  if ($("code")) $("code").oninput = typed("code", "newSchool");
+  wireFoot(async () => {
+    try {
+      if (CLOUD && st.code.trim()) {
+        busy("Joining…");
+        st.school = (await CLOUD.joinWithCode(st.code)).id; st.code = "";
+      } else if (st.newSchool.trim()) {
+        if (CLOUD) { busy("Adding…"); st.school = (await CLOUD.createSchool(st.newSchool)).id; }
+        else { const d = reg(), s = Orchid.ensureSchool(d, st.newSchool); Orchid.save(d); st.school = s.id; }
+        st.newSchool = "";
+      }
+    } catch (e) { st.err = e.message; return draw(); }
+    if (!st.school) { st.err = CLOUD ? "Pick a school, enter its code, or type the name of a new one." : "Pick a school, or type the name of a new one."; return draw(); }
     next();
   });
 }
@@ -263,7 +285,12 @@ function drawRole() {
       </button>`).join("")}</div>
     ${footHtml("Continue", !!st.role)}`;
   $("body").querySelectorAll("[data-role]").forEach(b => b.onclick = () => { st.role = b.dataset.role; st.who = ""; st.err = ""; draw(); });
-  wireFoot(() => st.role ? next() : (st.err = "Pick what you do here.", draw()));
+  wireFoot(() => {
+    if (!st.role) return (st.err = "Pick what you do here.", draw());
+    if (st.role === "admin" && shared(st.school) && !CLOUD.canAdmin(st.school))
+      return (st.err = "Admins join with the school's admin code. Go back and enter it, or ask the admin who added the school.", draw());
+    next();
+  });
 }
 
 /* step 3: the year level */
@@ -336,7 +363,7 @@ function newForm(sections) {
 }
 
 /* ---------- writing the registry, then signing in ---------- */
-function joinNew() {
+async function joinNew() {
   const name = Orchid.norm(form.name);
   if (!name) { st.err = "Type your full name."; return draw(); }
   const d = reg();
@@ -352,10 +379,24 @@ function joinNew() {
   list.push(person);
   Orchid.save(d);
   st.who = person.id;
-  signInExisting();
+  if (shared(st.school)) {
+    // wait for the school to take the new name; offline, it goes up when the connection is back
+    busy("Joining…");
+    const r = await CLOUD.flush();
+    if (r.dropped.some(op => op.id === person.id)) { st.err = "The school did not accept this. Check the code and try again."; return draw(); }
+  }
+  enter();
 }
-function signInExisting() {
+async function signInExisting() {
   if (!st.who || st.who === "new") { st.err = "Pick your name."; return draw(); }
+  if (shared(st.school)) {
+    // a name already on the list is tied to this device, unless another device has it
+    busy("Signing in…");
+    try { await CLOUD.claim(st.who); } catch (e) { st.err = e.message; return draw(); }
+  }
+  enter();
+}
+function enter() {
   Orchid.signIn({ role: st.role, id: st.who, school: st.school, level: st.level });
   location.href = Orchid.home();
 }
@@ -369,6 +410,9 @@ function signInExisting() {
   if (role && ROLES.some(r => r.id === role)) { st.role = role; st.step = Math.max(st.step, 2); }
   if (level && LEVELS.includes(level)) { st.level = level; st.step = Math.max(st.step, 3); }
   if (!(st.school && st.role && st.level)) st.step = st.school ? (st.role ? 2 : 1) : 0;
+  // an admin's link carries the school's code: Orchid-join.html?code=ABCD-EFGH
+  if (CLOUD && p.get("code") && !st.school) st.code = p.get("code");
+  if (CLOUD) $("legal").textContent = "Your school's program is saved online, and on this device for when you are offline.";
   draw();
 })();
 </script>

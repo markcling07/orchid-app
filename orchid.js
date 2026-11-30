@@ -25,8 +25,17 @@
     } catch (e) {}
     return empty();
   }
-  function save(reg) { reg.updatedAt = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(reg)); } catch (e) {} }
-  function uid(prefix, list) { let n = list.length + 1; while (list.some(x => x.id === prefix + n)) n++; return prefix + n; }
+  function save(reg) {
+    reg.updatedAt = Date.now();
+    try { localStorage.setItem(KEY, JSON.stringify(reg)); } catch (e) {}
+    if (window.Orchid && window.Orchid.cloud) window.Orchid.cloud.changed(KEY);   // orchid-cloud.js sends it on
+  }
+  // random rather than counted: two devices adding a teacher at once must not both make "T5"
+  function uid(prefix, list) {
+    let id;
+    do id = prefix + "-" + Date.now().toString(36).slice(-4) + Math.random().toString(36).slice(2, 6); while (list.some(x => x.id === id));
+    return id;
+  }
 
   const schoolByName = (reg, name) => reg.schools.find(s => same(s.name, name));
   function ensureSchool(reg, name) {
@@ -123,7 +132,10 @@
   const shelfKey = (board, teacher, subject) => KEYS.lessons + ":" + board + ":" + teacher + ":" + subject;
   const workKey = (board, teacher, subject) => KEYS.work + ":" + board + ":" + teacher + ":" + subject;
   const readList = k => { try { const v = JSON.parse(localStorage.getItem(k) || "[]"); return Array.isArray(v) ? v.filter(x => x && typeof x === "object") : []; } catch (e) { return []; } };
-  const writeList = (k, list) => { try { localStorage.setItem(k, JSON.stringify(list)); } catch (e) {} };
+  const writeList = (k, list) => {
+    try { localStorage.setItem(k, JSON.stringify(list)); } catch (e) {}
+    if (O.cloud) O.cloud.changed(k);   // orchid-cloud.js sends it on
+  };
 
   // a file the teacher keeps to themselves: the answers to a quiz, and what it is marked against
   const isKey = n => /\b(answer\s*keys?|answers|marking\s*guide|rubric)\b/i.test(String(n || ""));

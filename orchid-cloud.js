@@ -1,0 +1,317 @@
+/* ============================================================================
+   Orchid in the cloud: keeps this browser's saved data in step with the school's Supabase project.
+   Loaded after vendor/supabase.js and orchid.js.
+
+   The pages still read and write localStorage exactly as before, and nothing on them waits on the
+   network. This sits underneath:
+     - a device signs in anonymously the first time it joins a school with a code: no account;
+     - pull() copies the school's rows into the same localStorage keys the pages read, then fires the
+       storage event a second tab would, so each page redraws the way it already knows how to;
+     - changed(key), called after a save, works out what moved since the last sync and queues it.
+       The queue survives going offline and is sent when the connection comes back.
+   Only real schools sync. The demo board, and anything saved before joining, stays on this device.
+   With no project set below, Orchid.cloud is null and Orchid works as it always has.
+
+   Kept in localStorage:
+     orchid.cloud.auth             this device's sign-in (Supabase keeps it)
+     orchid.cloud.schools.v1       the schools this device has joined: [{ id, admin }]
+     orchid.cloud.outbox.v1        changes not sent yet, oldest first
+     orchid.cloud.shadow.v1:<key>  each synced key as last agreed with the server, to diff against
+   ========================================================================== */
+(function () {
+  const PROJECT_URL = "https://qlkmsdbvsrmifmuehgqg.supabase.co";
+  const PUBLISHABLE_KEY = "sb_publishable_gPqboVTdpka_L6w_mrZyZQ_afwZ6Qep";   // meant to be public: the access rules protect the data
+
+  const O = window.Orchid;
+  O.cloud = null;
+  if (!PROJECT_URL || !PUBLISHABLE_KEY || !window.supabase || !window.supabase.createClient) return;
+
+  const sb = window.supabase.createClient(PROJECT_URL, PUBLISHABLE_KEY, {
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: "orchid.cloud.auth" },
+  });
+
+  const K = { schools: "orchid.cloud.schools.v1", outbox: "orchid.cloud.outbox.v1", shadow: "orchid.cloud.shadow.v1:" };
+  const BOARD = "orchid.board.v1:", LESSONS = "orchid.lessons.v1:", WORK = "orchid.work.v1:";
+  const LISTS = { admin: "admins", teacher: "teachers", student: "students" };
+
+  const get = k => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } };
+  const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  // the server hands JSON back with its keys reordered, so records are compared with sorted keys
+  const stable = v => JSON.stringify(v, (k, x) => x && typeof x === "object" && !Array.isArray(x)
+    ? Object.keys(x).sort().reduce((o, key) => (o[key] = x[key], o), {}) : x);
+
+  /* ---------- which schools and keys are shared ---------- */
+  const mySchools = () => get(K.schools) || [];
+  const isShared = id => mySchools().some(s => s.id === id);
+  const canAdmin = id => mySchools().some(s => s.id === id && s.admin);
+
+  // orchid.board.v1:<school>:<level>
+  function boardOf(key) {
+    if (!key.startsWith(BOARD)) return null;
+    const [school, level] = key.slice(BOARD.length).split(":");
+    return isShared(school) ? { school, level: Number(level) } : null;
+  }
+  // orchid.lessons.v1:orchid.board.v1:<school>:<level>:<teacher>:<subject>, and the same for work
+  function shelfOf(key) {
+    const prefix = key.startsWith(LESSONS) ? LESSONS : key.startsWith(WORK) ? WORK : "";
+    if (!prefix || !key.startsWith(prefix + BOARD)) return null;
+    const [school, level, teacher, ...subject] = key.slice((prefix + BOARD).length).split(":");
+    if (!isShared(school)) return null;
+    return { table: prefix === LESSONS ? "shelf" : "work", school, level: Number(level), teacher, subject: subject.join(":") };
+  }
+  const listKey = (prefix, r) => prefix + O.boardKey(r.school, r.level) + ":" + r.teacher + ":" + r.subject;
+
+  /* ---------- what a save changed ---------- */
+  function diffRegistry(now, was) {
+    const ops = [];
+    for (const [role, list] of Object.entries(LISTS)) {
+      const before = new Map(((was && was[list]) || []).filter(p => isShared(p.school)).map(p => [p.id, p]));
+      for (const p of (now && now[list]) || []) {
+        if (!isShared(p.school)) continue;
+        const b = before.get(p.id);
+        before.delete(p.id);
+        if (b && stable(b) === stable(p)) continue;
+        ops.push({ table: "people", op: b ? "update" : "insert", id: p.id,
+          row: { id: p.id, school: p.school, role, level: p.level || null, data: p } });
+      }
+      for (const id of before.keys()) ops.push({ table: "people", op: "delete", id });
+    }
+    return ops;
+  }
+  function diffList(now, was, m) {
+    const ops = [], before = new Map((was || []).map(x => [x.id, x]));
+    for (const x of now || []) {
+      const b = before.get(x.id);
+      before.delete(x.id);
+      if (b && stable(b) === stable(x)) continue;
+      const row = { id: x.id, school: m.school, level: m.level, teacher: m.teacher, subject: m.subject, data: x };
+      if (m.table === "shelf") row.hidden = !!x.hidden; else row.student = x.student || "";
+      ops.push({ table: m.table, op: "upsert", id: x.id, row });
+    }
+    for (const id of before.keys()) ops.push({ table: m.table, op: "delete", id });
+    return ops;
+  }
+  // called by orchid.js and the board after they write a key
+  function changed(key) {
+    if (!mySchools().length) return;
+    const now = get(key), was = get(K.shadow + key);
+    let ops = [];
+    if (key === O.KEY) ops = diffRegistry(now, was);
+    else if (boardOf(key)) {
+      const m = boardOf(key);
+      if (now && stable(now) !== stable(was)) ops = [{ table: "boards", op: "upsert", id: m.school + ":" + m.level, row: { school: m.school, level: m.level, data: now } }];
+    } else if (shelfOf(key)) ops = diffList(now, was, shelfOf(key));
+    if (!ops.length) return;
+    put(K.shadow + key, now);
+    queue(ops);
+  }
+
+  /* ---------- the outbox ---------- */
+  const outbox = () => get(K.outbox) || [];
+  function queue(ops) {
+    const list = outbox();
+    for (const op of ops) {
+      op.n = O.uuid("op");
+      const i = list.findIndex(o => o.table === op.table && o.id === op.id);
+      if (i >= 0) {
+        const prev = list.splice(i, 1)[0];
+        if (prev.op === "insert" && op.op === "delete") continue;   // never sent, so nothing to take back
+        if (prev.op === "insert" && op.op === "update") op.op = "insert";
+      }
+      list.push(op);
+    }
+    put(K.outbox, list);
+    flushSoon();
+  }
+  const transient = r => !r || r.status === 0 || r.status === 401 || r.status === 408 || r.status === 429 || r.status >= 500;
+  async function send(op) {
+    const t = sb.from(op.table);
+    const q = op.op === "delete" ? t.delete().eq("id", op.id)
+      : op.op === "update" ? t.update({ level: op.row.level, data: op.row.data }).eq("id", op.id)
+      : op.op === "insert" ? t.insert(op.row)
+      : t.upsert(op.row);
+    let r;
+    try { r = await q; } catch (e) { return "retry"; }
+    if (!r.error) return "ok";
+    if (transient(r)) return "retry";
+    if (op.op === "insert" && r.error.code === "23505") return send(Object.assign({}, op, { op: "update" }));   // already there
+    console.warn("[Orchid cloud] not saved:", op.table, op.op, op.id, r.error.message);
+    return "dropped";
+  }
+  let flushing = null, flushTimer = 0;
+  const flushSoon = ms => { clearTimeout(flushTimer); flushTimer = setTimeout(flush, ms == null ? 600 : ms); };
+  // sends the outbox in order; resolves to { offline, dropped } so a caller can tell what happened
+  function flush() {
+    if (!flushing) flushing = (async () => {
+      const result = { offline: false, dropped: [] };
+      if (!(await session())) return Object.assign(result, { offline: true });
+      for (let op; (op = outbox()[0]);) {
+        status("syncing");
+        const res = await send(op);
+        if (res === "retry") { status("offline"); return Object.assign(result, { offline: true }); }
+        if (res === "dropped") result.dropped.push(op);
+        put(K.outbox, outbox().filter(o => o.n !== op.n));
+      }
+      status("synced");
+      if (result.dropped.length) pullSoon(0);   // what the server refused comes back as it really is
+      return result;
+    })().finally(() => { flushing = null; });
+    return flushing;
+  }
+
+  /* ---------- bringing the school down ---------- */
+  let pullTimer = 0;
+  const pullSoon = ms => { clearTimeout(pullTimer); pullTimer = setTimeout(pull, ms == null ? 800 : ms); };
+  // every row the access rules let this device see, a thousand at a time (the server's page size)
+  async function rows(table, cols, order) {
+    const out = [];
+    for (let from = 0; ; from += 1000) {
+      let q = sb.from(table).select(cols);
+      for (const c of order) q = q.order(c);
+      const r = await q.range(from, from + 999);
+      if (r.error) return r;
+      out.push(...r.data);
+      if (r.data.length < 1000) return { data: out, error: null, status: r.status };
+    }
+  }
+  async function pull() {
+    if (!(await session())) return false;
+    status("syncing");
+    let res;
+    try {
+      res = await Promise.all([
+        rows("school_users", "school, can_admin", ["school"]),
+        rows("schools", "id, name, created_at", ["id"]),
+        rows("people", "id, role, data", ["id"]),
+        rows("boards", "school, level, data", ["school", "level"]),
+        rows("shelf", "id, school, level, teacher, subject, data", ["id"]),
+        rows("work", "id, school, level, teacher, subject, data", ["id"]),
+      ]);
+    } catch (e) { status("offline"); return false; }
+    const bad = res.find(r => r.error);
+    if (bad) { status(transient(bad) ? "offline" : "error"); if (!transient(bad)) console.warn("[Orchid cloud] could not read:", bad.error.message); return false; }
+    const [mem, sch, ppl, brd, shf, wrk] = res.map(r => r.data);
+    put(K.schools, mem.map(m => ({ id: m.school, admin: !!m.can_admin })));
+    const shared = new Set(mem.map(m => m.school)), pending = outbox(), touched = [];
+
+    // the registry: shared schools come from the server, anything else on this device stays as it was
+    const reg = O.load();
+    reg.schools = reg.schools.filter(s => !shared.has(s.id));
+    for (const list of Object.values(LISTS)) reg[list] = reg[list].filter(p => !shared.has(p.school));
+    for (const s of sch) reg.schools.push({ id: s.id, name: s.name, createdAt: Date.parse(s.created_at) || Date.now() });
+    for (const p of ppl) if (LISTS[p.role]) reg[LISTS[p.role]].push(p.data);
+    for (const op of pending) if (op.table === "people") {   // what has not been sent yet stays on top
+      for (const list of Object.values(LISTS)) reg[list] = reg[list].filter(p => p.id !== op.id);
+      if (op.op !== "delete") reg[LISTS[op.row.role]].push(op.row.data);
+    }
+    write(O.KEY, reg, touched);
+
+    const boardOps = new Map(pending.filter(o => o.table === "boards").map(o => [o.id, o]));
+    for (const b of brd) {
+      const op = boardOps.get(b.school + ":" + b.level);
+      write(O.boardKey(b.school, b.level), op ? op.row.data : b.data, touched);
+    }
+    // an admin's board that was built here before the school synced goes up once
+    const me = O.session();
+    if (me && me.role === "admin" && shared.has(me.school)) {
+      const key = O.boardKey(me.school, me.level);
+      if (localStorage.getItem(key) && !brd.some(b => b.school === me.school && b.level === me.level) && !boardOps.has(me.school + ":" + me.level)) {
+        localStorage.removeItem(K.shadow + key);
+        setTimeout(() => changed(key), 0);
+      }
+    }
+    lists("shelf", LESSONS, shf, pending, shared, touched);
+    lists("work", WORK, wrk, pending, shared, touched);
+
+    // tell the page, the same way another tab's save would
+    for (const [key, oldValue, newValue] of touched) {
+      try { window.dispatchEvent(new StorageEvent("storage", { key, oldValue, newValue, url: location.href, storageArea: localStorage })); } catch (e) {}
+    }
+    status(pending.length ? "syncing" : "synced");
+    listen();
+    return true;
+  }
+  function lists(table, prefix, rows, pending, shared, touched) {
+    const by = new Map();
+    const at = k => by.get(k) || (by.set(k, []), by.get(k));
+    for (const r of rows) at(listKey(prefix, r)).push(r.data);
+    for (const op of pending) if (op.table === table) {
+      for (const l of by.values()) { const i = l.findIndex(x => x.id === op.id); if (i >= 0) l.splice(i, 1); }
+      if (op.op !== "delete") at(listKey(prefix, op.row)).push(op.row.data);
+    }
+    // a shared list the server has nothing left in was emptied somewhere else
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith(prefix + BOARD) && !by.has(k) && shelfOf(k) && shared.has(shelfOf(k).school)) by.set(k, []);
+    }
+    for (const [k, l] of by) write(k, l.sort((a, b) => String(a.id).localeCompare(String(b.id))), touched);
+  }
+  function write(key, value, touched) {
+    put(K.shadow + key, value);
+    const old = localStorage.getItem(key);
+    let same = false;
+    try { same = old != null && stable(JSON.parse(old)) === stable(value); } catch (e) {}
+    if (same) return;
+    const text = JSON.stringify(value);
+    try { localStorage.setItem(key, text); } catch (e) { return; }
+    touched.push([key, old, text]);
+  }
+
+  /* ---------- live: another device saved ---------- */
+  let channel = null;
+  function listen() {
+    if (channel || !mySchools().length) return;
+    channel = sb.channel("orchid-sync");
+    for (const table of ["people", "boards", "shelf", "work"]) channel.on("postgres_changes", { event: "*", schema: "public", table }, () => pullSoon());
+    channel.subscribe();
+  }
+
+  /* ---------- signing the device in, and joining ---------- */
+  async function session() { try { const { data } = await sb.auth.getSession(); return data && data.session; } catch (e) { return null; } }
+  function plain(error) {
+    const m = (error && error.message) || String(error);
+    if (/fetch|network|load failed/i.test(m)) return "No connection. Joining a school needs the internet once.";
+    if (/anonymous sign-ins are disabled/i.test(m)) return "This Orchid is not open for joining yet (anonymous sign-ins are off in its Supabase project).";
+    return m;
+  }
+  async function rpc(name, args) {
+    if (!(await session())) {
+      const { error } = await sb.auth.signInAnonymously();
+      if (error) throw new Error(plain(error));
+    }
+    const { data, error } = await sb.rpc(name, args);
+    if (error) throw new Error(plain(error));
+    return data;
+  }
+  // both resolve to { id, name, admin }, with the school's rows already on this device
+  async function joinWithCode(code) { const s = await rpc("join_school", { p_code: code }); await pull(); return s; }
+  async function createSchool(name) { const s = await rpc("create_school", { p_name: name }); await pull(); return s; }
+  // signing in as somebody on the list ties them to this device
+  async function claim(personId) { await rpc("claim_person", { p_id: personId }); }
+  // { code, adminCode } for an admin of the school, otherwise null
+  async function codes(school) {
+    if (!(await session())) return null;
+    const { data, error } = await sb.rpc("school_codes", { p_school: school });
+    return error ? null : data;
+  }
+  const formatCode = c => c ? String(c).replace(/^(.{4})(.{4})$/, "$1-$2") : "";
+
+  /* ---------- status, for anything that wants to show it ---------- */
+  function status(s) {
+    if (O.cloud.status === s) return;
+    O.cloud.status = s;
+    try { window.dispatchEvent(new CustomEvent("orchid:cloud", { detail: s })); } catch (e) {}
+  }
+
+  O.cloud = {
+    status: "idle", changed, flush, pull, joinWithCode, createSchool, claim, codes, formatCode,
+    isShared, canAdmin, schools: mySchools,
+  };
+
+  /* ---------- start: send what waited, bring the school down, then keep listening ---------- */
+  O.cloud.ready = (async () => { if (mySchools().length && (await session())) { await flush(); await pull(); } })()
+    .catch(e => console.warn("[Orchid cloud]", e));
+  addEventListener("online", () => { flush().then(() => pull()); });
+  addEventListener("focus", () => { if (mySchools().length) pullSoon(200); });
+  setInterval(() => { if (mySchools().length) { flush(); pullSoon(0); } }, 60 * 1000);
+})();
