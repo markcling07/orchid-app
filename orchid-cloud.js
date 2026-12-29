@@ -352,15 +352,22 @@
   /* ---------- a person, not a program ----------
      A device signs in once, the first time it joins or adds a school. With a site key set above,
      Cloudflare Turnstile checks that one sign-in. It runs unseen and shows a box to tick only when it
-     is unsure; the page says where that box goes (check(el)) and hears "ask" and "done" on
-     orchid:check. A device that is already signed in never loads it. Supabase has the matching secret
-     key, and turns away a sign-in that comes without a token. */
+     is unsure; the page says where that box goes (check(el)) and hears on orchid:check when to show it
+     ("ask", then "done") and how it went ("pass" or "fail"). A device that is already signed in never
+     loads it. Supabase has the matching secret key, and turns away a sign-in that comes without a
+     token. */
   const NO_NET = "No connection. Joining a school needs the internet once.";
-  const NOT_SURE = "Orchid could not confirm you are a person, so you have not joined yet. Check your connection and try again. If it keeps happening, an ad blocker may be stopping the check.";
+  const NOT_SURE = "Orchid could not confirm you are a person, so you have not joined yet. Try again.";
   const check = { el: null, id: null, token: "", asking: false, waiting: [], script: null };
   function tell(what) {
     check.asking = what === "ask";
     try { window.dispatchEvent(new CustomEvent("orchid:check", { detail: what })); } catch (e) {}
+  }
+  // no answer came: say so, unless it is only the connection
+  function lost() {
+    const offline = navigator.onLine === false;
+    tell(offline ? "done" : "fail");
+    return new Error(offline ? NO_NET : NOT_SURE);
   }
   function answer(token, error) {
     check.token = token || "";
@@ -373,7 +380,7 @@
     if (window.turnstile) return Promise.resolve(window.turnstile);
     return check.script || (check.script = new Promise((ok, no) => {
       const s = document.createElement("script");
-      const failed = () => { check.script = null; s.remove(); no(new Error(navigator.onLine === false ? NO_NET : NOT_SURE)); };
+      const failed = () => { check.script = null; s.remove(); no(lost()); };
       s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
       s.onload = () => window.turnstile ? ok(window.turnstile) : failed();
       s.onerror = failed;
@@ -390,10 +397,10 @@
     check.id = t.render(check.el, {
       sitekey: TURNSTILE_KEY, action: "join", appearance: "interaction-only",
       size: check.el.clientWidth && check.el.clientWidth < 300 ? "compact" : "flexible",
-      callback: token => { tell("done"); answer(token); },
+      callback: token => { tell("pass"); answer(token); },
       "expired-callback": () => { check.token = ""; },
-      "error-callback": () => { tell("done"); answer("", new Error(NOT_SURE)); return true; },
-      "unsupported-callback": () => answer("", new Error("This browser cannot run the check that keeps programs out. Try a newer browser.")),
+      "error-callback": () => { answer("", lost()); return true; },
+      "unsupported-callback": () => { tell("fail"); answer("", new Error("This browser cannot run the check that keeps programs out. Try a newer browser.")); },
       "before-interactive-callback": () => tell("ask"),
       "after-interactive-callback": () => tell("done"),
     });
@@ -411,7 +418,7 @@
           if (!check.waiting.includes(w)) return;
           if (check.asking) return wait();   // somebody is looking at the box: give them the time
           check.waiting.splice(check.waiting.indexOf(w), 1);
-          no(new Error(navigator.onLine === false ? NO_NET : NOT_SURE));
+          no(lost());
         }, 30000);
       })();
     });

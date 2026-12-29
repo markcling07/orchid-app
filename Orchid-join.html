@@ -143,7 +143,7 @@ a{color:var(--accent-ink)}
     </div>
     <div class="card-b" id="body"></div>
     <div class="check" id="check">
-      <p class="hint" id="checkHint" hidden>One quick check before you join: tick the box to show you are a person.</p>
+      <p class="hint" id="checkHint" role="status" hidden></p>
       <div id="checkBox"></div>
     </div>
   </div>
@@ -153,7 +153,7 @@ a{color:var(--accent-ink)}
 
 <script src="vendor/supabase.js"></script>
 <script src="orchid.js?v=3"></script>
-<script src="orchid-cloud.js?v=3"></script>
+<script src="orchid-cloud.js?v=4"></script>
 <script>
 /* ---------- the way in ----------
    Four steps: the school, the role, the year level, then who you are. The last step signs you in
@@ -424,10 +424,16 @@ function enter() {
   if (CLOUD) $("legal").textContent = "Your school's program is saved online, and on this device for when you are offline.";
   // a device joining for the first time is checked for a person; the box shows only if Cloudflare asks
   if (CLOUD) {
+    let failed = false;   // stays through the retries, until a check passes
     addEventListener("orchid:check", e => {
-      const ask = e.detail === "ask";
-      $("checkHint").hidden = !ask;
-      $("check").classList.toggle("shown", ask || $("checkBox").offsetHeight > 0);   // a ticked box stays until the sign-in
+      const ask = e.detail === "ask", hint = $("checkHint");
+      if (e.detail === "fail") failed = true;
+      if (e.detail === "pass") failed = false;
+      hint.className = failed ? "note warn" : "hint";
+      hint.textContent = failed ? "The check did not pass. If you opened this page inside Messenger, Facebook or another app, open it in Chrome or Safari instead. An ad blocker or a VPN can also stop the check."
+        : "One quick check before you join: tick the box to show you are a person.";
+      hint.hidden = !(ask || failed);
+      $("check").classList.toggle("shown", ask || failed || $("checkBox").offsetHeight > 0);   // a ticked box stays until the sign-in
     });
     CLOUD.check($("checkBox"));
   }
