@@ -6,6 +6,8 @@
    network. This sits underneath:
      - a device signs in anonymously the first time it joins a school with a code: no account,
        only a check that a person is there (Cloudflare Turnstile, when a site key is set below);
+     - a person on the list has a PIN, and any device that types it is signed in as them, so one person
+       can use a laptop and a phone (addPerson, signInPerson and the rest, near the end);
      - pull() copies the school's rows into the same localStorage keys the pages read, then fires the
        storage event a second tab would, so each page redraws the way it already knows how to;
      - changed(key), called after a save, works out what moved since the last sync and queues it.
@@ -82,7 +84,7 @@
         const b = before.get(p.id);
         before.delete(p.id);
         if (b && stable(b) === stable(p)) continue;
-        ops.push({ table: "people", op: b ? "update" : "insert", id: p.id,
+        ops.push({ table: "people", op: "update", id: p.id,   // new people go through addPerson, never here
           row: { id: p.id, school: p.school, role, level: p.level || null, data: p } });
       }
       for (const id of before.keys()) ops.push({ table: "people", op: "delete", id });
@@ -124,11 +126,7 @@
     for (const op of ops) {
       op.n = O.uuid("op");
       const i = list.findIndex(o => o.table === op.table && o.id === op.id);
-      if (i >= 0) {
-        const prev = list.splice(i, 1)[0];
-        if (prev.op === "insert" && op.op === "delete") continue;   // never sent, so nothing to take back
-        if (prev.op === "insert" && op.op === "update") op.op = "insert";
-      }
+      if (i >= 0) list.splice(i, 1);
       list.push(op);
     }
     put(K.outbox, list);
@@ -137,16 +135,15 @@
   const transient = r => !r || r.status === 0 || r.status === 401 || r.status === 408 || r.status === 429 || r.status >= 500;
   async function send(op) {
     if (op.table === "boards") return sendBoard(op);
-    const t = sb.from(op.table);
-    const q = op.op === "delete" ? t.delete().eq("id", op.id)
+    const t = op.table === "device" ? null : sb.from(op.table);
+    const q = !t ? sb.rpc("sign_out_device")
+      : op.op === "delete" ? t.delete().eq("id", op.id)
       : op.op === "update" ? t.update({ level: op.row.level, data: op.row.data }).eq("id", op.id)
-      : op.op === "insert" ? t.insert(op.row)
       : t.upsert(op.row);
     let r;
     try { r = await q; } catch (e) { return "retry"; }
     if (!r.error) return "ok";
     if (transient(r)) return "retry";
-    if (op.op === "insert" && r.error.code === "23505") return send(Object.assign({}, op, { op: "update" }));   // already there
     console.warn("[Orchid cloud] not saved:", op.table, op.op, op.id, r.error.message);
     return "dropped";
   }
@@ -219,6 +216,7 @@
         if (res === "clash") continue;
         if (res === "retry") { status("offline"); return Object.assign(result, { offline: true }); }
         if (res === "dropped") result.dropped.push(op);
+        if (op.table === "device") pullSoon(0);   // what only they could see goes from this device
         put(K.outbox, outbox().filter(o => o.n !== op.n));
       }
       status(outbox().length ? "waiting" : "synced");
@@ -246,6 +244,7 @@
   async function pull() {
     if (!(await session())) return false;
     status("syncing");
+    const began = Date.now();
     let res;
     try {
       res = await Promise.all([
@@ -255,11 +254,12 @@
         rows("boards", "school, level, data, updated_at", ["school", "level"]),
         rows("shelf", "id, school, level, teacher, subject, data", ["id"]),
         rows("work", "id, school, level, teacher, subject, data", ["id"]),
+        rows("person_devices", "person", ["person"]),
       ]);
     } catch (e) { status("offline"); return false; }
     const bad = res.find(r => r.error);
     if (bad) { status(transient(bad) ? "offline" : "error"); if (!transient(bad)) console.warn("[Orchid cloud] could not read:", bad.error.message); return false; }
-    const [mem, sch, ppl, brd, shf, wrk] = res.map(r => r.data);
+    const [mem, sch, ppl, brd, shf, wrk, who] = res.map(r => r.data);
     put(K.schools, mem.map(m => ({ id: m.school, admin: !!m.can_admin })));
     const shared = new Set(mem.map(m => m.school)), pending = outbox(), touched = [];
 
@@ -302,7 +302,15 @@
     }
     status(outbox().some(held) ? "waiting" : pending.length ? "syncing" : "synced");
     listen();
+    // an admin reset their PIN, which signs a person out everywhere. Somebody who signed in after this
+    // read began is not in it yet, so only an older sign-in counts.
+    const on = O.session();
+    if (on && shared.has(on.school) && on.at < began && !who.some(w => w.person === on.id)) signedOut(on);
     return true;
+  }
+  function signedOut(was) {
+    try { localStorage.removeItem("orchid.session.v1"); } catch (e) {}
+    location.replace("Orchid-join.html?" + new URLSearchParams({ school: was.school, role: was.role, level: was.level, out: 1 }));
   }
   function lists(table, prefix, rows, pending, shared, touched) {
     const by = new Map();
@@ -356,7 +364,7 @@
      ("ask", then "done") and how it went ("pass" or "fail"). A device that is already signed in never
      loads it. Supabase has the matching secret key, and turns away a sign-in that comes without a
      token. */
-  const NO_NET = "No connection. Joining a school needs the internet once.";
+  const NO_NET = "No connection. Joining a school or signing in needs the internet.";
   const NOT_SURE = "Orchid could not confirm you are a person, so you have not joined yet. Try again.";
   const check = { el: null, id: null, token: "", asking: false, waiting: [], script: null };
   function tell(what) {
@@ -436,16 +444,39 @@
       const { error } = await sb.auth.signInAnonymously({ options: { captchaToken } });
       proved(!error);
       if (error) throw new Error(plain(error));
+      put(K.outbox, outbox().filter(o => o.table !== "device"));   // a new sign-in has nobody to sign out
     }
     const { data, error } = await sb.rpc(name, args);
     if (error) throw new Error(plain(error));
     return data;
   }
   // both resolve to { id, name, admin }, with the school's rows already on this device
-  async function joinWithCode(code) { const s = await rpc("join_school", { p_code: code }); await pull(); return s; }
-  async function createSchool(name) { const s = await rpc("create_school", { p_name: name }); await pull(); return s; }
-  // signing in as somebody on the list ties them to this device
-  async function claim(personId) { await rpc("claim_person", { p_id: personId }); }
+  /* Whatever the last person on this device left goes up before anybody new comes in: their changes, while
+     the device may still send them, and their sign-out, which would undo the new sign-in if it went after. */
+  async function settled() {
+    if (!(await session())) return;   // nobody was here
+    await flush();
+    if (outbox().some(o => o.table === "device")) throw new Error(NO_NET);
+  }
+  async function joinWithCode(code) { await settled(); const s = await rpc("join_school", { p_code: code }); await pull(); return s; }
+  async function createSchool(name) { await settled(); const s = await rpc("create_school", { p_name: name }); await pull(); return s; }
+  /* A person is on the list once and signs in with their PIN on as many devices as they like. Nothing
+     here keeps a PIN: it goes to the server, which holds only a hash of it. */
+  async function become(name, args) {
+    await settled();
+    const res = await rpc(name, args);
+    if (name !== "sign_in_person" || res.ok) await pull();
+    return res;
+  }
+  // somebody new: resolves to their record as the school keeps it
+  const addPerson = (role, person, pin) => become("add_person", { p_role: role, p_person: person, p_pin: pin });
+  // somebody on the list. With no PIN it asks whether this device is signed in as them already.
+  // Resolves to { ok, change } or, when not let in, { ok: false } with ask, left, wait or none
+  const signInPerson = (id, pin) => become("sign_in_person", { p_id: id, p_pin: pin || null });
+  const setPin = (id, pin) => rpc("set_pin", { p_id: id, p_pin: pin });   // in place of a temporary one
+  const resetPin = id => rpc("reset_pin", { p_id: id });                   // for an admin: the temporary PIN
+  // signing out, queued so that it also works offline and goes after whatever was still waiting
+  function leave() { queue([{ table: "device", op: "leave", id: "me", row: {} }]); }
   // { code, adminCode } for an admin of the school, otherwise null
   async function codes(school) {
     if (!(await session())) return null;
@@ -462,7 +493,7 @@
   }
 
   O.cloud = {
-    status: "idle", changed, flush, pull, joinWithCode, createSchool, claim, codes, formatCode,
+    status: "idle", changed, flush, pull, joinWithCode, createSchool, addPerson, signInPerson, setPin, resetPin, leave, codes, formatCode,
     isShared, canAdmin, schools: mySchools, clash, settle,
     check: el => prove(el).catch(() => {}),
   };

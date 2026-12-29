@@ -199,7 +199,11 @@
   const SESSION = "orchid.session.v1";
   function session() { try { const s = JSON.parse(localStorage.getItem(SESSION) || "null"); return s && s.role && s.id ? s : null; } catch (e) { return null; } }
   function signIn(s) { try { localStorage.setItem(SESSION, JSON.stringify(Object.assign({ at: Date.now() }, s))); } catch (e) {} }
-  function signOut() { try { localStorage.removeItem(SESSION); } catch (e) {} }
+  function signOut() {
+    const s = session();
+    try { localStorage.removeItem(SESSION); } catch (e) {}
+    if (s && O.cloud && O.cloud.isShared(s.school)) O.cloud.leave();   // this device stops acting as them
+  }
   // the person behind the session, looked up fresh: their name and section can change after they joined
   function whoami() {
     const s = session();

@@ -131,6 +131,9 @@ body.locked{overflow:hidden}
 .whoami span{display:block;font-size:11.5px;color:var(--ink-3);line-height:1.3;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
+.sign-out{flex:none;background:none;border:0;padding:8px 0;color:var(--ink-3);font:500 11.5px/1 var(--sans);cursor:pointer}
+.sign-out:hover{color:var(--ink)}
+
 /* ---------- the subject that is open ---------- */
 main{max-width:720px;margin:0 auto;padding:88px 20px 64px}
 .open-sub{display:flex;align-items:flex-start;gap:14px;margin-bottom:26px}
@@ -349,6 +352,7 @@ dialog.up::backdrop{background:rgba(13,17,14,.45);backdrop-filter:blur(2px)}
 
 <header class="topbar">
   <p class="whoami" id="whoami"></p>
+  <button type="button" class="sign-out" id="signOut" hidden>Sign out</button>
 </header>
 
 <main id="main"></main>
@@ -404,8 +408,8 @@ dialog.up::backdrop{background:rgba(13,17,14,.45);backdrop-filter:blur(2px)}
 </dialog>
 
 <script src="vendor/supabase.js"></script>
-<script src="orchid.js?v=3"></script>
-<script src="orchid-cloud.js?v=4"></script>
+<script src="orchid.js?v=4"></script>
+<script src="orchid-cloud.js?v=5"></script>
 <script>
 /* ---------- the board's storage, read here, never written ---------- */
 const PARAMS = new URLSearchParams(location.search);
@@ -428,6 +432,8 @@ let DATA = null, SUB = {}, SEC = {}, TCH = {};
 const src = { kind: "local", url: PARAMS.get("src") || "", raw: "", error: "" };
 const WHO = window.Orchid && Orchid.whoami ? Orchid.whoami() : null;
 const SIGNED_IN = !!(WHO && WHO.role === "student");
+$("signOut").hidden = !(SIGNED_IN && MANAGED);
+$("signOut").onclick = () => { Orchid.signOut(); location.href = "Orchid-join.html"; };
 let me = SIGNED_IN ? WHO.id : "";
 if (!me) { try { me = PARAMS.get("student") || (PARAMS.get("section") ? PARAMS.get("section") + "|0" : "") || localStorage.getItem(MY_KEY) || ""; } catch (e) {} }
 

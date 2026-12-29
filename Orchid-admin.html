@@ -716,11 +716,12 @@ body.dragout .board{outline:2px dashed var(--crit);outline-offset:-2px}
 <div class="trash-hint" id="trashHint" hidden>&#128465; Release to delete this class</div>
 <dialog id="dlg" aria-labelledby="dlgTitle"></dialog>
 <dialog id="clash" aria-labelledby="clashTitle"></dialog>
+<dialog id="pinDlg" aria-labelledby="pinTitle"></dialog>
 <input type="file" id="importFile" accept=".json,application/json" class="hidden">
 
 <script src="vendor/supabase.js"></script>
-<script src="orchid.js?v=3"></script>
-<script src="orchid-cloud.js?v=4"></script>
+<script src="orchid.js?v=4"></script>
+<script src="orchid-cloud.js?v=5"></script>
 <script>
 /* ---------- constants & helpers ---------- */
 // ?school=…&level=… opens that school's year-level board, built from the onboarding registry (orchid.js); without them, the demo
@@ -1294,7 +1295,7 @@ function masthead() {
   const consoleLink = MANAGED ? ` · <a href="${esc(Orchid.link("Orchid-join.html", { role: "admin" }))}">Switch level</a>` : "";
   // a school that syncs shows the code teachers and learners join with; the link opens the join page with it filled in
   const code = CODES && CODES.code ? Orchid.cloud.formatCode(CODES.code) : "";
-  const codeLink = code ? ` · Join code <a href="Orchid-join.html?code=${esc(code)}" title="Admin code: ${esc(Orchid.cloud.formatCode(CODES.adminCode))}">${esc(code)}</a>` : "";
+  const codeLink = code ? ` · Join code <a href="Orchid-join.html?code=${esc(code)}" title="Opens the Join page with this code. The admin code is under Setup.">${esc(code)}</a>` : "";
   $("schoolSub").innerHTML = esc([MANAGED ? Orchid.levelLabel(MANAGED.level) + " board" : "", DATA.school.division, DATA.school.sy].filter(Boolean).join(" · ")) + codeLink + consoleLink;
   $("footSchool").textContent = n;
 }
@@ -2814,6 +2815,7 @@ function renderSetup() {
   ];
   $("extra").innerHTML = `<div class="setup">
     ${joinPanel()}
+    ${signInPanel()}
     <div class="panel">
       <div class="panel-head"><div class="board-title">School</div><div class="board-note">Shown in the masthead and on printouts. The day window sets the calendar's first and last hour.</div></div>
       <div class="form" data-form="school">
@@ -2913,6 +2915,83 @@ function joinPanel() {
       : "No learner has joined this level yet."}</span></div>
   </div>`;
 }
+/* ---------- how people get in ----------
+   The school's two codes, and a new PIN for somebody who forgot theirs or lost a phone. Only a school
+   that syncs has either. Any admin can do this for anyone in the school, whatever level they are in. */
+const PINS = { find: "", showAdmin: false };
+const synced = () => !!(MANAGED && Orchid.cloud && Orchid.cloud.isShared(MANAGED.school));
+function signInPanel() {
+  if (!synced()) return "";
+  const fc = c => c ? esc(Orchid.cloud.formatCode(c)) : "&hellip;";
+  return `<div class="panel no-print" data-signin>
+    <div class="panel-head"><div class="board-title">Signing in</div>
+      <div class="board-note">Everybody joins with a school code, then uses their own PIN on as many devices as they like.</div></div>
+    <div class="form">
+      <div class="field"><label>Join code</label><div class="mono" id="joinCode">${fc(CODES && CODES.code)}</div>
+        <div class="field-hint">For teachers and students.</div></div>
+      <div class="field"><label>Admin code</label>
+        <div><span class="mono" id="adminCode">${PINS.showAdmin ? fc(CODES && CODES.adminCode) : "&bull;&bull;&bull;&bull;-&bull;&bull;&bull;&bull;"}</span>
+          <button type="button" class="btn btn-sm" id="adminCodeBtn" style="margin-left:8px">${PINS.showAdmin ? "Hide" : "Show"}</button></div>
+        <div class="field-hint">Only for people who may change the program. Keep a copy: an admin needs it on every new device.</div></div>
+      <div class="field"><label for="pinFind">Forgot a PIN, or lost a device</label>
+        <input class="inp" id="pinFind" placeholder="Type their name" value="${esc(PINS.find)}" autocomplete="off">
+        <div class="field-hint">Gives them a temporary PIN and signs them out everywhere.</div></div>
+    </div>
+    <div class="scroll" id="pinFound">${pinFound()}</div>
+  </div>`;
+}
+function pinFound() {
+  const q = Orchid.norm(PINS.find).toLowerCase();
+  if (q.length < 2) return "";
+  const reg = Orchid.load(), me = Orchid.session();
+  const all = [["Admin", reg.admins], ["Teacher", reg.teachers], ["Student", reg.students]].flatMap(([role, list]) =>
+    list.filter(p => p.school === MANAGED.school && p.name.toLowerCase().includes(q)).map(p => ({ role, p })))
+    .sort((a, b) => a.p.name.localeCompare(b.p.name) || a.p.level - b.p.level);
+  if (!all.length) return `<table><tbody><tr><td class="note">Nobody in this school has that name.</td></tr></tbody></table>`;
+  return `<table><tbody>${all.slice(0, 12).map(({ role, p }) => `<tr>
+    <td><b>${esc(p.name)}</b></td>
+    <td class="note">${role} &middot; ${esc(Orchid.levelLabel(p.level))}${p.section ? " &middot; " + esc(p.section) : ""}</td>
+    <td style="text-align:right">${me && me.id === p.id ? `<span class="note">You</span>`
+      : `<button type="button" class="btn btn-sm" data-reset="${esc(p.id)}">Reset PIN</button>`}</td></tr>`).join("")}
+    ${all.length > 12 ? `<tr><td colspan="3" class="note">${all.length - 12} more. Type more of the name.</td></tr>` : ""}</tbody></table>`;
+}
+function bindSignIn(root) {
+  const panel = root.querySelector("[data-signin]");
+  if (!panel) return;
+  $("pinFind").oninput = ev => { PINS.find = ev.target.value; $("pinFound").innerHTML = pinFound(); };
+  $("adminCodeBtn").onclick = () => { PINS.showAdmin = !PINS.showAdmin; showCodes(); };
+  $("pinFound").onclick = ev => { const b = ev.target.closest("[data-reset]"); if (b) askReset(b.dataset.reset); };
+}
+// the codes arrive after the page does, and the admin code shows only when asked for
+function showCodes() {
+  if (!$("joinCode")) return;
+  const c = CODES || {}, fc = x => x ? Orchid.cloud.formatCode(x) : "\u2026";
+  $("joinCode").textContent = fc(c.code);
+  $("adminCode").textContent = PINS.showAdmin ? fc(c.adminCode) : "\u2022\u2022\u2022\u2022-\u2022\u2022\u2022\u2022";
+  $("adminCodeBtn").textContent = PINS.showAdmin ? "Hide" : "Show";
+}
+function askReset(id) {
+  const reg = Orchid.load(), p = [...reg.admins, ...reg.teachers, ...reg.students].find(x => x.id === id), dlg = $("pinDlg");
+  if (!p) return;
+  const draw = (title, body, foot) => dlg.innerHTML = `<div class="dlg-head"><div class="board-title" id="pinTitle">${title}</div></div>
+    <div class="dlg-body">${body}</div><div class="dlg-foot"><span class="spacer"></span>${foot}</div>`;
+  draw(`Reset the PIN of ${esc(p.name)}?`, `<div class="board-note">Their PIN stops working and they are signed out on every device. You get a temporary PIN to give them. Their lessons, work and classes stay.</div>
+    <div class="err" id="pinErr" role="alert" hidden style="color:var(--crit);font-size:12.5px"></div>`,
+    `<button type="button" class="btn" id="pinNo">Cancel</button><button type="button" class="btn btn-primary" id="pinYes">Reset PIN</button>`);
+  $("pinNo").onclick = () => dlg.close();
+  $("pinYes").onclick = async () => {
+    $("pinYes").disabled = true; $("pinErr").hidden = true;
+    let pin;
+    try { pin = await Orchid.cloud.resetPin(id); }
+    catch (e) { $("pinErr").textContent = e.message; $("pinErr").hidden = false; $("pinYes").disabled = false; return; }
+    draw(`Temporary PIN for ${esc(p.name)}`, `<div class="mono" id="tempPin" style="font-size:30px;letter-spacing:.12em">${esc(pin.slice(0, 3))} ${esc(pin.slice(3))}</div>
+      <div class="board-note">Give it to them in person. It is shown only once. They pick their name, type this, and then choose a PIN of their own.</div>`,
+      `<button type="button" class="btn btn-primary" id="pinDone">Done</button>`);
+    $("pinDone").onclick = () => dlg.close();
+  };
+  dlg.onclose = () => { dlg.innerHTML = ""; };   // the PIN does not stay on the page
+  if (!dlg.open) dlg.showModal();
+}
 // admitting a teacher: onboarded, and the section they said they advise becomes the one they hold
 function admitTeacher(id) {
   const reg = Orchid.load(), t = reg.teachers.find(x => x.id === id);
@@ -2945,6 +3024,7 @@ function bindSetup() {
     const a = ev.target.closest("[data-admit]"), d = ev.target.closest("[data-drop]");
     if (a) admitTeacher(a.dataset.admit); else if (d) dropTeacher(d.dataset.drop);
   });
+  bindSignIn(root);
   root.querySelector('[data-form="school"]').addEventListener("change", ev => {
     const el = ev.target;
     if (el.id === "dStart" || el.id === "dEnd") {
@@ -3064,7 +3144,7 @@ $("importFile").onchange = async ev => {
    the one they do not keep is downloaded, so nothing is lost. */
 const midAir = () => {
   const el = document.activeElement;
-  return !!(drag || carry || $("dlg").open || $("clash").open
+  return !!(drag || carry || $("dlg").open || $("clash").open || $("pinDlg").open
     || (el && el.matches("input:not([type=checkbox]), textarea") && el.value !== el.defaultValue));
 };
 let takeTimer = 0, peopleMoved = false;
@@ -3150,7 +3230,7 @@ addEventListener("storage", e => { if (e.key === STORE) takeIn(); });
 // a school that syncs: show its join code, and take in teachers and learners who join from other devices
 if (MANAGED && Orchid.cloud && Orchid.cloud.isShared(MANAGED.school)) {
   Orchid.cloud.ready.then(firstSave);   // the school may already have this board: look before starting an empty one
-  Orchid.cloud.codes(MANAGED.school).then(c => { if (c) { CODES = c; masthead(); } });
+  Orchid.cloud.codes(MANAGED.school).then(c => { if (c) { CODES = c; masthead(); showCodes(); } });
   addEventListener("storage", e => {
     if (e.key === Orchid.KEY) { peopleMoved = true; takeIn(); }
     else if (e.key === "orchid.cloud.clash.v1:" + STORE) askWhich();

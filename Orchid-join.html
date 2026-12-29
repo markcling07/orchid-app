@@ -152,13 +152,14 @@ a{color:var(--accent-ink)}
 </div>
 
 <script src="vendor/supabase.js"></script>
-<script src="orchid.js?v=3"></script>
-<script src="orchid-cloud.js?v=4"></script>
+<script src="orchid.js?v=4"></script>
+<script src="orchid-cloud.js?v=5"></script>
 <script>
 /* ---------- the way in ----------
    Four steps: the school, the role, the year level, then who you are. The last step signs you in
    against the registry, which is what the admin, teacher and student pages all read afterwards.
-   Somebody who has joined before picks their name back off the list rather than joining twice. */
+   Somebody who has joined before picks their name back off the list rather than joining twice. In a
+   school that syncs they also type the PIN they chose, which is what lets them use several devices. */
 const $ = id => document.getElementById(id);
 const esc = Orchid.esc;
 const LEVELS = Orchid.LEVELS;
@@ -167,12 +168,12 @@ const ROLES = [
   { id: "teacher", label: "Teacher", note: "Follows the program, posts lessons and quizzes" },
   { id: "student", label: "Student", note: "Sees their own week, their teachers and their class" },
 ];
-const st = { step: 0, school: "", newSchool: "", code: "", role: "", level: 0, who: "", err: "" };
+const st = { step: 0, school: "", newSchool: "", code: "", role: "", level: 0, who: "", err: "", pin: "", dup: false, out: false };
 // set when this Orchid has a Supabase project (orchid-cloud.js): a school is joined with its code, and syncs
 const CLOUD = Orchid.cloud;
 const shared = id => !!(CLOUD && CLOUD.isShared(id));
 // what a person joining for the first time types; kept across redraws so a stray tap does not lose it
-const form = { name: "", number: "", subject: "", advisory: "", section: "", gender: "" };
+const form = { name: "", number: "", subject: "", advisory: "", section: "", gender: "", pin: "", pin2: "" };
 
 const reg = () => Orchid.load();
 const schoolOf = id => reg().schools.find(s => s.id === id);
@@ -185,7 +186,10 @@ const listFor = (r, school, level) => {
 /* ---------- already signed in on this browser ---------- */
 function renderResume() {
   const w = Orchid.whoami();
-  if (!w) { $("resume").innerHTML = ""; return; }
+  if (!w) {
+    $("resume").innerHTML = st.out ? `<div class="note warn" role="status">You were signed out on this device. If an admin reset your PIN, pick your name and type the temporary one they gave you.</div>` : "";
+    return;
+  }
   const sch = schoolOf(w.school);
   $("resume").innerHTML = `<div class="here">
     <span class="mark" style="background:var(--primary);color:var(--primary-ink)">${esc(Orchid.initials(w.person.name))}</span>
@@ -195,7 +199,19 @@ function renderResume() {
     <button type="button" class="btn btn-ghost" id="signOut">Sign out</button>
   </div>`;
   $("goOn").onclick = () => location.href = Orchid.home();
-  $("signOut").onclick = () => { Orchid.signOut(); st.step = 0; st.who = ""; draw(); };
+  const out = () => { Orchid.signOut(); Object.assign(st, { step: 0, who: "", pin: "", err: "" }); draw(); };
+  $("signOut").onclick = () => w.role === "admin" && shared(w.school) ? adminOut(w, out) : out();
+}
+// an admin needs the admin code to come back, and may be the only one who can see it: show it first
+async function adminOut(w, out) {
+  const c = await CLOUD.codes(w.school).catch(() => null);
+  $("resume").innerHTML = `<div class="note warn">To sign in as an admin again you will need your PIN and the school's admin code${c
+      ? `, <b style="font-family:var(--mono)">${esc(CLOUD.formatCode(c.adminCode))}</b>. Write it down before you sign out.` : ". Make sure you have it written down."}
+    <div class="foot" style="margin-top:10px"><span class="sp"></span>
+      <button type="button" class="btn btn-ghost" id="stay">Stay signed in</button>
+      <button type="button" class="btn" id="outNow">Sign out</button></div></div>`;
+  $("stay").onclick = renderResume;
+  $("outNow").onclick = out;
 }
 
 /* ---------- the steps ---------- */
@@ -206,17 +222,26 @@ const STEP_TITLES = [
   ["Which year level?", "Each year level has its own class program board."],
   ["Who are you?", "Pick your name if you have joined before, or add yourself to the list."],
 ];
+// in place of the last step, once a name is picked
+const PIN_TITLES = {
+  ask: ["Type your PIN", "The 6 digits you chose when you joined."],
+  change: ["Choose your own PIN", "The one you typed was temporary. Pick 6 digits only you know."],
+};
 
 function draw() {
   renderResume();
-  const [t, s] = STEP_TITLES[st.step];
+  const [t, s] = st.pin ? PIN_TITLES[st.pin] : STEP_TITLES[st.step];
   $("title").textContent = t;
   $("sub").textContent = s;
   $("steps").innerHTML = STEP_TITLES.map((_, i) => `<i class="${i <= st.step ? "on" : ""}"></i>`).join("");
-  [drawSchool, drawRole, drawLevel, drawWho][st.step]();
+  st.pin ? drawPin() : [drawSchool, drawRole, drawLevel, drawWho][st.step]();
   if (st.err) $("body").insertAdjacentHTML("beforeend", `<p class="err" role="alert">${esc(st.err)}</p>`);
 }
-function back() { if (st.step > 0) { st.step--; st.err = ""; draw(); } }
+function back() {
+  if (st.pin) { st.pin = ""; st.dup = false; form.pin = form.pin2 = ""; }
+  else if (st.step > 0) st.step--;
+  st.err = ""; draw();
+}
 function next() { st.step++; st.err = ""; draw(); }
 const footHtml = (label, on) => `<div class="foot">
   ${st.step ? `<button type="button" class="btn btn-ghost" id="back">&larr; Back</button>` : ""}
@@ -331,13 +356,45 @@ function drawWho() {
         <span class="ob"><span class="on">I am new here</span><span class="os">Add me to ${esc(Orchid.levelLabel(st.level))}</span></span>
       </button></div>` : ""}
     ${isNew ? newForm(sections) : ""}
-    ${footHtml(isNew ? "Join" : "Sign in", isNew ? !!form.name.trim() : !!st.who)}`;
+    ${footHtml(isNew ? "Join" : "Sign in", isNew ? canJoin() : !!st.who)}`;
   $("body").querySelectorAll("[data-who]").forEach(b => b.onclick = () => { st.who = b.dataset.who; st.err = ""; draw(); });
   $("body").querySelectorAll("[data-f]").forEach(el => el.oninput = e => {
     form[e.target.dataset.f] = e.target.value;
-    const go = $("go"); if (go) go.disabled = !form.name.trim();
+    const go = $("go"); if (go) go.disabled = !canJoin();
   });
   wireFoot(() => isNew ? joinNew() : signInExisting());
+}
+const canJoin = () => !!form.name.trim() && (!shared(st.school) || (form.pin.length === 6 && form.pin2.length === 6));
+
+/* the PIN, for a school that syncs: typed twice when it is chosen, once when it is used */
+const pinInput = (f, label, auto) => `<div class="field"><label for="${f}">${label}</label>
+  <input class="inp" id="${f}" data-f="${f}" type="password" inputmode="numeric" maxlength="6" placeholder="6 digits" value="${esc(form[f])}" autocomplete="${auto}"></div>`;
+const pinPair = () => `<div class="row">${pinInput("pin", "Choose a PIN", "new-password")}${pinInput("pin2", "Type it again", "new-password")}</div>
+  <p class="hint">You will type it to sign in on your other devices. Keep it to yourself.</p>`;
+const pinProblem = () => !/^[0-9]{6}$/.test(form.pin) ? "A PIN is 6 digits, numbers only." : form.pin !== form.pin2 ? "The two PINs are not the same. Type them again." : "";
+function drawPin() {
+  const p = listFor(st.role, st.school, st.level).find(x => x.id === st.who) || { name: "", level: st.level };
+  const asking = st.pin === "ask", ready = () => form.pin.length === 6 && (asking || form.pin2.length === 6);
+  $("body").innerHTML = `
+    <div class="here"><span class="mark">${esc(Orchid.initials(p.name))}</span>
+      <span class="ob"><span class="on">${esc(p.name)}</span><span class="os">${esc(whoNote(p))}</span></span></div>
+    ${asking && st.dup ? `<div class="note">This name is already on the list. If that is somebody else, go back and add your middle initial.</div>` : ""}
+    ${asking ? pinInput("pin", "PIN", "current-password") + `<p class="hint">Forgot it, or lost a phone you were signed in on? ${st.role === "admin" ? "Another admin" : "An admin"} can reset your PIN.</p>` : pinPair()}
+    ${footHtml(asking ? "Sign in" : "Save and continue", ready())}`;
+  const go = asking ? () => signInExisting(form.pin) : saveOwnPin;
+  $("body").querySelectorAll("[data-f]").forEach(el => {
+    el.oninput = () => { form[el.dataset.f] = el.value; $("go").disabled = !ready(); };
+    el.onkeydown = e => { if (e.key === "Enter" && !$("go").disabled) go(); };
+  });
+  wireFoot(go);
+  $("pin").focus();
+}
+async function saveOwnPin() {
+  st.err = pinProblem();
+  if (st.err) return draw();
+  busy("Saving…");
+  try { await CLOUD.setPin(st.who, form.pin); } catch (e) { st.err = e.message; return draw(); }
+  enter();
 }
 function whoNote(p) {
   if (st.role === "student") return (p.section ? p.section : "No section") + (p.enrolled ? "" : " · waiting to be enrolled");
@@ -350,7 +407,8 @@ function newForm(sections) {
     <datalist id="${id}List">${list.map(x => `<option value="${esc(x)}"></option>`).join("")}</datalist></div>`;
   const common = `<div class="field"><label for="name">Full name</label>
     <input class="inp" id="name" data-f="name" value="${esc(form.name)}" placeholder="Juan C. dela Cruz" autocomplete="name"></div>`;
-  if (st.role === "admin") return common + `<p class="hint">You will land on the ${esc(Orchid.levelLabel(st.level))} board, empty and ready to fill.</p>`;
+  const pins = shared(st.school) ? pinPair() : "";
+  if (st.role === "admin") return common + pins + `<p class="hint">You will land on the ${esc(Orchid.levelLabel(st.level))} board, empty and ready to fill.</p>`;
   if (st.role === "teacher") return common + `
     <div class="row">
       <div class="field"><label for="number">Teacher number</label>
@@ -359,6 +417,7 @@ function newForm(sections) {
         <input class="inp" id="subject" data-f="subject" value="${esc(form.subject)}" placeholder="Mathematics"></div>
     </div>
     ${pick("advisory", "Section you advise", form.advisory, sections, "Leave blank if none")}
+    ${pins}
     <div class="note">The admin confirms you before your program appears. You can sign in and wait.</div>`;
   return common + `
     ${pick("section", "Section", form.section, sections, sections.length ? sections[0] : "Mango")}
@@ -368,6 +427,7 @@ function newForm(sections) {
         <option value="Male"${form.gender === "Male" ? " selected" : ""}>Male</option>
         <option value="Female"${form.gender === "Female" ? " selected" : ""}>Female</option>
       </select></div>
+    ${pins}
     <div class="note">Your adviser adds you to the class list. Your section's week shows up straight away.</div>`;
 }
 
@@ -378,34 +438,40 @@ async function joinNew() {
   const d = reg();
   const list = st.role === "admin" ? d.admins : st.role === "teacher" ? d.teachers : d.students;
   const dup = list.find(p => p.school === st.school && p.level === st.level && Orchid.same(p.name, name));
-  if (dup) { st.who = dup.id; return signInExisting(); }   // already on the list: sign them back in
+  if (dup) { st.who = dup.id; st.dup = true; form.pin = form.pin2 = ""; return signInExisting(); }   // already on the list: sign them back in
+  if (shared(st.school)) { st.err = pinProblem(); if (st.err) return draw(); }
   let person;
   if (st.role === "admin") person = { id: Orchid.uid("ADM", d.admins), school: st.school, name, level: st.level, joinedAt: Date.now() };
   else if (st.role === "teacher") person = { id: Orchid.uid("T", d.teachers), school: st.school, name, number: Orchid.norm(form.number),
     level: st.level, subject: Orchid.norm(form.subject), advisory: Orchid.norm(form.advisory), section: "", status: "pending", joinedAt: Date.now() };
   else person = { id: Orchid.uid("STU", d.students), school: st.school, name, level: st.level, section: Orchid.norm(form.section),
     gender: form.gender, enrolled: false, enrolledBy: "", joinedAt: Date.now() };
-  list.push(person);
-  Orchid.save(d);
   st.who = person.id;
   if (shared(st.school)) {
-    // wait for the school to take the new name; offline, it goes up when the connection is back
+    // the school takes the name and the PIN together, then the list on this device follows it
     busy("Joining…");
-    const r = await CLOUD.flush();
-    if (r.dropped.some(op => op.id === person.id)) { st.err = "The school did not accept this. Check the code and try again."; return draw(); }
-  }
+    try { await CLOUD.addPerson(st.role, person, form.pin); } catch (e) { st.who = "new"; st.err = e.message; return draw(); }
+  } else { list.push(person); Orchid.save(d); }
   enter();
 }
-async function signInExisting() {
+// with no PIN yet, the school says whether this device is signed in as them already; if not, ask for it
+async function signInExisting(pin) {
   if (!st.who || st.who === "new") { st.err = "Pick your name."; return draw(); }
-  if (shared(st.school)) {
-    // a name already on the list is tied to this device, unless another device has it
-    busy("Signing in…");
-    try { await CLOUD.claim(st.who); } catch (e) { st.err = e.message; return draw(); }
-  }
-  enter();
+  if (!shared(st.school)) return enter();
+  busy(pin ? "Checking…" : "Signing in…");
+  let r;
+  try { r = await CLOUD.signInPerson(st.who, pin); } catch (e) { st.err = e.message; return draw(); }
+  form.pin = form.pin2 = "";
+  if (r.ok && !r.change) return enter();
+  st.pin = r.ok ? "change" : "ask";
+  if (r.ok) st.out = false;
+  st.err = r.ok || r.ask ? "" : r.none ? "This name has no PIN yet. Ask an admin for a temporary one."
+    : r.wait ? `Too many wrong tries. Try again in ${r.wait > 90 ? Math.ceil(r.wait / 60) + " hours" : r.wait + " minute" + (r.wait === 1 ? "" : "s")}, or ask an admin to reset your PIN.`
+    : "That is not the right PIN. " + (r.left ? r.left + (r.left === 1 ? " try left." : " tries left.") : "Wait 15 minutes, or ask an admin to reset it.");
+  draw();
 }
 function enter() {
+  form.pin = form.pin2 = "";
   Orchid.signIn({ role: st.role, id: st.who, school: st.school, level: st.level });
   location.href = Orchid.home();
 }
@@ -415,6 +481,7 @@ function enter() {
 (function start() {
   const p = new URLSearchParams(location.search);
   const school = p.get("school"), level = Number(p.get("level")), role = p.get("role");
+  st.out = p.has("out");   // orchid-cloud.js: the school signed this device out
   if (school && schoolOf(school)) { st.school = school; st.step = 1; }
   if (role && ROLES.some(r => r.id === role)) { st.role = role; st.step = Math.max(st.step, 2); }
   if (level && LEVELS.includes(level)) { st.level = level; st.step = Math.max(st.step, 3); }
