@@ -585,7 +585,7 @@ footer{border-top:1px solid var(--border);padding:64px 0 40px;font-size:14px}
       <p>Typhoon, suspension, a week of modular classes. The school does not rebuild anything — the same program is already where everyone can reach it.</p>
     </div>
     <ol class="points">
-      <li><h3>Works offline</h3><p>The pages open from the browser with no server behind them. A dropped connection doesn't take the schedule with it.</p></li>
+      <li><h3>Works offline</h3><p>Once opened, the pages stay on the device. A dropped connection doesn't take the schedule with it, and changes go up when it returns.</p></li>
       <li><h3>On the phone they already have</h3><p>Nothing to install and no account to make. A link opens the same week on a laptop or a phone.</p></li>
       <li><h3>Class suspended, not cancelled</h3><p>The week stays visible and the work stays attached to it, without a chat thread to scroll.</p></li>
       <li><h3>Keep the tools you have</h3><p>Messenger, Drive, Forms. Orchid holds the program all of them point at, so the week stops living in six apps.</p></li>
@@ -691,7 +691,7 @@ footer{border-top:1px solid var(--border);padding:64px 0 40px;font-size:14px}
     </div>
     <div class="foot-bottom">
       <span>© 2026 Orchid. Built for Fatima National High School, General Santos City.</span>
-      <span>Nothing here needs a server or an account.</span>
+      <span>No account to make. Works offline.</span>
     </div>
   </div>
 </footer>
@@ -873,10 +873,12 @@ function block(col, s, e, subj, sub, cls="") {
 
 /* questions */
 const FAQ = [
-  ["Does this need a server or an account?", "No. Each page is one HTML file. Open it in Chrome or Edge and it works, offline included. Everything you change is saved in that browser automatically."],
-  ["Can two people edit the same program?", "Not live. Each computer keeps its own copy. To move a program between machines, use Export JSON in Setup on one and Import JSON on the other. The whole schedule is a single file."],
+  ["Does this need a server or an account?", "No account, and no server for the school to run. People join with a code. The school's program is kept online so every device shows the same week, and each device keeps a copy for when the connection drops."],
+  ["How do teachers and students join?", "The admin adds the school, and a join code appears at the top of the board. Teachers and students enter it on the Join page, then pick their level and type their name. The admin adds each teacher to the board, and advisers enroll their students. Joining needs the internet once."],
+  ["Who can see our school's information?", "Only people who joined with one of your school's codes, plus whoever runs the Orchid database. Members can see the school's programs and class lists. Students see only their own handed-in work, and never a teacher's answer keys."],
+  ["Can two people edit the same program?", "Each year level has its own board, so admins of different levels can work at the same time. Keep each board to one person on one computer, because editing the same board in two places can overwrite changes. Teachers and students see every update, and can't change it."],
   ["Can I change periods, breaks or the day window?", "Yes, all in Setup. The default day runs 6:00 AM to 6:30 PM with recess at 8:00, lunch at 11:15 and a break at 2:15. Classes snap to 15 minutes."],
-  ["Is the demo timetable real?", "No. Sections are named after fruit and the teachers are fictional. Replace them in Setup with your school's real roster, or import a JSON file."],
+  ["Is the demo timetable real?", "No. Sections are named after fruit and the teachers are fictional. The demo stays in your browser. To use your real roster, add your school on the Join page, then fill it in under Setup or import a JSON file."],
 ];
 const faqList = $("faqList");
 FAQ.forEach(([q, a], i) => {
