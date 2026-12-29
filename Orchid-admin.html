@@ -715,11 +715,12 @@ body.dragout .board{outline:2px dashed var(--crit);outline-offset:-2px}
 <div class="toast" id="toast" hidden></div>
 <div class="trash-hint" id="trashHint" hidden>&#128465; Release to delete this class</div>
 <dialog id="dlg" aria-labelledby="dlgTitle"></dialog>
+<dialog id="clash" aria-labelledby="clashTitle"></dialog>
 <input type="file" id="importFile" accept=".json,application/json" class="hidden">
 
 <script src="vendor/supabase.js"></script>
 <script src="orchid.js?v=3"></script>
-<script src="orchid-cloud.js"></script>
+<script src="orchid-cloud.js?v=2"></script>
 <script>
 /* ---------- constants & helpers ---------- */
 // ?school=…&level=… opens that school's year-level board, built from the onboarding registry (orchid.js); without them, the demo
@@ -1155,10 +1156,19 @@ function followRegistry(d) {
   }
   return d;
 }
+const stored = () => { try { return localStorage.getItem(STORE); } catch (e) { return null; } };
+let LAST = stored();   // the saved board as this page last read or wrote it; anything else there is somebody else's save
 let DATA = load();
 function save() {
+  if ($("clash").open) return;   // a choice between two versions is open, and it decides what is saved
+  const now = stored();
+  if (now != null && now !== LAST) return askWhich();
+  store();
+}
+function store() {
   DATA.updatedAt = Date.now();
-  try { localStorage.setItem(STORE, JSON.stringify(DATA)); } catch (e) {}
+  const text = JSON.stringify(DATA);
+  try { localStorage.setItem(STORE, text); LAST = text; } catch (e) {}
   if (Orchid.cloud) Orchid.cloud.changed(STORE);   // a joined school's board goes up to its project
 }
 let CODES = null;   // the school's join codes, once its project says this device may see them
@@ -3021,12 +3031,13 @@ function confirmDelete(table, row) {
   const name = row.name || row.id;
   return confirm(`Remove ${name}? ${n} scheduled ${n === 1 ? "class" : "classes"} ${table === "teachers" ? "will lose their teacher" : "will be deleted"}.`);
 }
-function exportJson() {
-  const blob = new Blob([JSON.stringify(DATA, null, 1)], { type: "application/json" });
+const exportJson = () => downloadBoard(DATA, "");
+function downloadBoard(d, tag) {
+  const blob = new Blob([JSON.stringify(d, null, 1)], { type: "application/json" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  const slug = (DATA.school.name || "class-program").replace(/[^\w\- ]+/g, "").trim().replace(/\s+/g, "-").toLowerCase();
-  a.download = (slug || "class-program") + "-class-program.json";
+  const slug = ((d.school && d.school.name) || "class-program").replace(/[^\w\- ]+/g, "").trim().replace(/\s+/g, "-").toLowerCase();
+  a.download = (slug || "class-program") + "-class-program" + tag + ".json";
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
@@ -3046,6 +3057,76 @@ $("importFile").onchange = async ev => {
   }
 };
 
+/* ---------- the same board, saved somewhere else ----------
+   Another tab, or another admin's device through orchid-cloud.js, can save this board while it is open
+   here. A newer version is taken in as soon as nothing is mid-air: a drag, a dialog, a field being typed
+   in. When this page has changes of its own that the other version does not, the admin picks one, and
+   the one they do not keep is downloaded, so nothing is lost. */
+const midAir = () => {
+  const el = document.activeElement;
+  return !!(drag || carry || $("dlg").open || $("clash").open
+    || (el && el.matches("input:not([type=checkbox]), textarea") && el.value !== el.defaultValue));
+};
+let takeTimer = 0, peopleMoved = false;
+function takeIn() {
+  clearTimeout(takeTimer);
+  const raw = stored(), behind = raw != null && raw !== LAST;
+  if (!behind && !peopleMoved) return;
+  if (midAir()) { takeTimer = setTimeout(takeIn, 500); return; }
+  if (behind) { if (adopt(raw)) toast("Updated with changes made somewhere else"); }
+  else { followRegistry(DATA); masthead(); render(); }
+  peopleMoved = false;
+}
+function adopt(raw) {
+  try { DATA = followRegistry(normalize(JSON.parse(raw))); } catch (e) { return false; }
+  LAST = raw;
+  state.paint = null;
+  if ($("toastUndo")) $("toast").hidden = true;   // its Undo belongs to the version that was replaced
+  masthead(); render();
+  return true;
+}
+// the other version: what the school's project holds, or what another tab of this browser saved
+const otherVersion = () => {
+  const c = Orchid.cloud && Orchid.cloud.clash(STORE);
+  if (c) return { data: c.data, cloud: true };
+  const raw = stored();
+  if (raw == null || raw === LAST) return null;
+  try { return { data: JSON.parse(raw), raw }; } catch (e) { return null; }
+};
+function askWhich() {
+  const dlg = $("clash"), other = otherVersion();
+  if (!other) { if (dlg.open) { dlg.close(); takeIn(); } return; }   // settled in another tab meanwhile
+  const line = (label, d) => `<div><b>${label}</b><div class="note">${(d.schedule || []).length} classes, ${(d.sections || []).length} sections${
+    d.updatedAt ? " &middot; saved " + esc(Orchid.ago(d.updatedAt)) : ""}</div></div>`;
+  dlg.innerHTML = `
+    <div class="dlg-head"><div class="board-title" id="clashTitle">This board was changed in two places</div></div>
+    <div class="dlg-body">
+      <div class="board-note">Somebody saved this board on another device or tab while you were changing it here. Only one version can be kept.</div>
+      ${line("Your version, on this screen", DATA)}
+      ${line("The other version", other.data)}
+      <div class="board-note">The version you don't keep is downloaded as a file. You can bring it back with Import JSON in Setup.</div>
+    </div>
+    <div class="dlg-foot"><span class="spacer"></span>
+      <button type="button" class="btn" id="clashTheirs">Use the other version</button>
+      <button type="button" class="btn" id="clashMine">Keep mine</button>
+    </div>`;
+  dlg.oncancel = ev => ev.preventDefault();
+  dlg.onclose = () => { if (otherVersion()) askWhich(); };   // Escape is not an answer
+  const choose = mine => {
+    const o = otherVersion();
+    dlg.onclose = null; dlg.close();
+    if (!o) return takeIn();
+    downloadBoard(mine ? o.data : DATA, mine ? "-other-version" : "-my-version");
+    if (o.cloud) Orchid.cloud.settle(STORE, mine ? "mine" : "theirs");
+    if (mine) { LAST = stored(); store(); masthead(); render(); }
+    else adopt(o.cloud ? stored() : o.raw);
+    toast(mine ? "Your version was kept" : "The other version is on the board now");
+  };
+  $("clashTheirs").onclick = () => choose(false);
+  $("clashMine").onclick = () => choose(true);
+  if (!dlg.open) dlg.showModal();
+}
+
 /* ---------- boot ---------- */
 masthead();
 if (MANAGED) {
@@ -3054,7 +3135,7 @@ if (MANAGED) {
     a.href = a.getAttribute("href") + "?school=" + encodeURIComponent(MANAGED.school) + "&level=" + MANAGED.level);
   // teachers the admin onboarded in another tab join the board when it comes back into view
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState !== "visible" || drag || carry) return;
+    if (document.visibilityState !== "visible" || midAir() || stored() !== LAST) return;
     const before = JSON.stringify(DATA);
     followRegistry(DATA);
     if (JSON.stringify(DATA) !== before) { save(); masthead(); render(); }
@@ -3064,10 +3145,17 @@ $("roleAdmin").onclick = () => { state.role = "admin"; render(); };
 $("roleTeacher").onclick = () => { state.role = "teacher"; render(); };
 render();
 // a browser that has never saved this board gets the starter program written once, so the teacher page can read it
-try { if (!localStorage.getItem(STORE)) save(); } catch (e) {}
+const firstSave = () => { if (stored() == null) save(); };
+addEventListener("storage", e => { if (e.key === STORE) takeIn(); });
 // a school that syncs: show its join code, and take in teachers and learners who join from other devices
 if (MANAGED && Orchid.cloud && Orchid.cloud.isShared(MANAGED.school)) {
+  Orchid.cloud.ready.then(firstSave);   // the school may already have this board: look before starting an empty one
   Orchid.cloud.codes(MANAGED.school).then(c => { if (c) { CODES = c; masthead(); } });
-  addEventListener("storage", e => { if (e.key === Orchid.KEY) { followRegistry(DATA); masthead(); render(); } });
-}
+  addEventListener("storage", e => {
+    if (e.key === Orchid.KEY) { peopleMoved = true; takeIn(); }
+    else if (e.key === "orchid.cloud.clash.v1:" + STORE) askWhich();
+  });
+  addEventListener("orchid:clash", e => { if (e.detail === STORE) askWhich(); });
+  if (Orchid.cloud.clash(STORE)) askWhich();
+} else firstSave();
 </script>

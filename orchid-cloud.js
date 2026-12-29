@@ -17,6 +17,13 @@
      orchid.cloud.schools.v1       the schools this device has joined: [{ id, admin }]
      orchid.cloud.outbox.v1        changes not sent yet, oldest first
      orchid.cloud.shadow.v1:<key>  each synced key as last agreed with the server, to diff against
+     orchid.cloud.version.v1:<key> the server's version of a board that this device's copy came from
+     orchid.cloud.sent.v1:<key>    the last few saves of a board sent from here, to know our own again
+     orchid.cloud.clash.v1:<key>   somebody else's version of a board, waiting for the admin to choose
+
+   A board is one record that several admins can write, so a save goes up only if the server still has
+   the version it was made from. If not, both versions are held until the admin picks one: the board
+   page asks (see clash and settle below), and nothing is overwritten in the meantime.
    ========================================================================== */
 (function () {
   const PROJECT_URL = "https://qlkmsdbvsrmifmuehgqg.supabase.co";
@@ -30,7 +37,8 @@
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: "orchid.cloud.auth" },
   });
 
-  const K = { schools: "orchid.cloud.schools.v1", outbox: "orchid.cloud.outbox.v1", shadow: "orchid.cloud.shadow.v1:" };
+  const K = { schools: "orchid.cloud.schools.v1", outbox: "orchid.cloud.outbox.v1", shadow: "orchid.cloud.shadow.v1:",
+    version: "orchid.cloud.version.v1:", sent: "orchid.cloud.sent.v1:", clash: "orchid.cloud.clash.v1:" };
   const BOARD = "orchid.board.v1:", LESSONS = "orchid.lessons.v1:", WORK = "orchid.work.v1:";
   const LISTS = { admin: "admins", teacher: "teachers", student: "students" };
 
@@ -125,6 +133,7 @@
   }
   const transient = r => !r || r.status === 0 || r.status === 401 || r.status === 408 || r.status === 429 || r.status >= 500;
   async function send(op) {
+    if (op.table === "boards") return sendBoard(op);
     const t = sb.from(op.table);
     const q = op.op === "delete" ? t.delete().eq("id", op.id)
       : op.op === "update" ? t.update({ level: op.row.level, data: op.row.data }).eq("id", op.id)
@@ -138,6 +147,62 @@
     console.warn("[Orchid cloud] not saved:", op.table, op.op, op.id, r.error.message);
     return "dropped";
   }
+
+  /* ---------- boards: never on top of a version this device has not seen ---------- */
+  const keyOf = op => O.boardKey(op.row.school, op.row.level);
+  const clash = key => get(K.clash + key);
+  const held = op => op.table === "boards" && !!clash(keyOf(op));
+  async function sendBoard(op) {
+    const key = keyOf(op), { school, level, data } = op.row, base = get(K.version + key);
+    const refused = m => { console.warn("[Orchid cloud] not saved: board", op.id, m); return "dropped"; };
+    put(K.sent + key, [data.updatedAt, ...(get(K.sent + key) || [])].slice(0, 10));
+    let r, now;
+    try {
+      r = base ? await sb.from("boards").update({ data }).eq("school", school).eq("level", level).eq("updated_at", base).select("updated_at")
+        : await sb.from("boards").insert({ school, level, data }).select("updated_at");
+      if (r.error && r.error.code !== "23505") return transient(r) ? "retry" : refused(r.error.message);
+      if (!r.error && r.data.length) { put(K.version + key, r.data[0].updated_at); return "ok"; }
+      // nothing was written, so the server's board is not the one this save was made from: see what it has
+      now = await sb.from("boards").select("data, updated_at").eq("school", school).eq("level", level).maybeSingle();
+    } catch (e) { return "retry"; }
+    if (now.error) return transient(now) ? "retry" : refused(now.error.message);
+    if (!now.data) {
+      if (!base) return refused("no such board");
+      localStorage.removeItem(K.version + key);   // gone from the server: put it back as new
+      return sendBoard(op);
+    }
+    if (now.data.updated_at === base) return refused("this device may not edit it");
+    if (!ours(key, data, now.data)) return "clash";
+    return stable(now.data.data) === stable(data) ? "ok" : sendBoard(op);
+  }
+  // the server's row is a version we have not seen: either an earlier save of our own whose answer got
+  // lost on the way back, or somebody else's, which then waits for the admin to choose
+  function ours(key, mine, row) {
+    if (stable(row.data) === stable(mine) || (get(K.sent + key) || []).includes(row.data && row.data.updatedAt)) {
+      put(K.version + key, row.updated_at);
+      localStorage.removeItem(K.clash + key);
+      return true;
+    }
+    const was = clash(key);
+    if (!was || was.version !== row.updated_at) {
+      put(K.clash + key, { data: row.data, version: row.updated_at });
+      try { window.dispatchEvent(new CustomEvent("orchid:clash", { detail: key })); } catch (e) {}
+    }
+    return false;
+  }
+  // the admin chose. "theirs" puts the other version on this device; "mine" sends ours on top of it
+  function settle(key, keep) {
+    const c = clash(key), m = boardOf(key);
+    if (!c || !m) return;
+    put(K.version + key, c.version);
+    if (keep === "theirs") {
+      put(K.outbox, outbox().filter(o => !(o.table === "boards" && o.id === m.school + ":" + m.level)));
+      write(key, c.data, []);
+    }
+    localStorage.removeItem(K.clash + key);
+    flushSoon(0);
+  }
+
   let flushing = null, flushTimer = 0;
   const flushSoon = ms => { clearTimeout(flushTimer); flushTimer = setTimeout(flush, ms == null ? 600 : ms); };
   // sends the outbox in order; resolves to { offline, dropped } so a caller can tell what happened
@@ -145,14 +210,15 @@
     if (!flushing) flushing = (async () => {
       const result = { offline: false, dropped: [] };
       if (!(await session())) return Object.assign(result, { offline: true });
-      for (let op; (op = outbox()[0]);) {
+      for (let op; (op = outbox().find(o => !held(o)));) {   // a board waiting for a choice does not hold up the rest
         status("syncing");
         const res = await send(op);
+        if (res === "clash") continue;
         if (res === "retry") { status("offline"); return Object.assign(result, { offline: true }); }
         if (res === "dropped") result.dropped.push(op);
         put(K.outbox, outbox().filter(o => o.n !== op.n));
       }
-      status("synced");
+      status(outbox().length ? "waiting" : "synced");
       if (result.dropped.length) pullSoon(0);   // what the server refused comes back as it really is
       return result;
     })().finally(() => { flushing = null; });
@@ -183,7 +249,7 @@
         rows("school_users", "school, can_admin", ["school"]),
         rows("schools", "id, name, created_at", ["id"]),
         rows("people", "id, role, data", ["id"]),
-        rows("boards", "school, level, data", ["school", "level"]),
+        rows("boards", "school, level, data, updated_at", ["school", "level"]),
         rows("shelf", "id, school, level, teacher, subject, data", ["id"]),
         rows("work", "id, school, level, teacher, subject, data", ["id"]),
       ]);
@@ -208,8 +274,12 @@
 
     const boardOps = new Map(pending.filter(o => o.table === "boards").map(o => [o.id, o]));
     for (const b of brd) {
-      const op = boardOps.get(b.school + ":" + b.level);
-      write(O.boardKey(b.school, b.level), op ? op.row.data : b.data, touched);
+      const key = O.boardKey(b.school, b.level), op = boardOps.get(b.school + ":" + b.level), at = get(K.version + key);
+      // a save of ours is waiting to go up: leave this device's copy alone, and note if the server moved on
+      if (op) { if (b.updated_at !== at) ours(key, op.row.data, b); continue; }
+      if (at && b.updated_at < at) continue;   // read just before our own last save reached the server
+      put(K.version + key, b.updated_at);
+      write(key, b.data, touched);
     }
     // an admin's board that was built here before the school synced goes up once
     const me = O.session();
@@ -227,7 +297,7 @@
     for (const [key, oldValue, newValue] of touched) {
       try { window.dispatchEvent(new StorageEvent("storage", { key, oldValue, newValue, url: location.href, storageArea: localStorage })); } catch (e) {}
     }
-    status(pending.length ? "syncing" : "synced");
+    status(outbox().some(held) ? "waiting" : pending.length ? "syncing" : "synced");
     listen();
     return true;
   }
@@ -305,7 +375,7 @@
 
   O.cloud = {
     status: "idle", changed, flush, pull, joinWithCode, createSchool, claim, codes, formatCode,
-    isShared, canAdmin, schools: mySchools,
+    isShared, canAdmin, schools: mySchools, clash, settle,
   };
 
   /* ---------- start: send what waited, bring the school down, then keep listening ---------- */
