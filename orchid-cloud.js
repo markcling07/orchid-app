@@ -4,7 +4,8 @@
 
    The pages still read and write localStorage exactly as before, and nothing on them waits on the
    network. This sits underneath:
-     - a device signs in anonymously the first time it joins a school with a code: no account;
+     - a device signs in anonymously the first time it joins a school with a code: no account,
+       only a check that a person is there (Cloudflare Turnstile, when a site key is set below);
      - pull() copies the school's rows into the same localStorage keys the pages read, then fires the
        storage event a second tab would, so each page redraws the way it already knows how to;
      - changed(key), called after a save, works out what moved since the last sync and queues it.
@@ -28,6 +29,8 @@
 (function () {
   const PROJECT_URL = "https://qlkmsdbvsrmifmuehgqg.supabase.co";
   const PUBLISHABLE_KEY = "sb_publishable_gPqboVTdpka_L6w_mrZyZQ_afwZ6Qep";   // meant to be public: the access rules protect the data
+  // Cloudflare Turnstile site key, also public. Empty: a new device signs in with no check (see "a person, not a program")
+  const TURNSTILE_KEY = "0x4AAAAAAHH07zRv3KPt1I_g";
 
   const O = window.Orchid;
   O.cloud = null;
@@ -340,13 +343,91 @@
   async function session() { try { const { data } = await sb.auth.getSession(); return data && data.session; } catch (e) { return null; } }
   function plain(error) {
     const m = (error && error.message) || String(error);
-    if (/fetch|network|load failed/i.test(m)) return "No connection. Joining a school needs the internet once.";
+    if (/fetch|network|load failed/i.test(m)) return NO_NET;
     if (/anonymous sign-ins are disabled/i.test(m)) return "This Orchid is not open for joining yet (anonymous sign-ins are off in its Supabase project).";
+    if (/captcha/i.test(m)) return NOT_SURE;
     return m;
+  }
+
+  /* ---------- a person, not a program ----------
+     A device signs in once, the first time it joins or adds a school. With a site key set above,
+     Cloudflare Turnstile checks that one sign-in. It runs unseen and shows a box to tick only when it
+     is unsure; the page says where that box goes (check(el)) and hears "ask" and "done" on
+     orchid:check. A device that is already signed in never loads it. Supabase has the matching secret
+     key, and turns away a sign-in that comes without a token. */
+  const NO_NET = "No connection. Joining a school needs the internet once.";
+  const NOT_SURE = "Orchid could not confirm you are a person, so you have not joined yet. Check your connection and try again. If it keeps happening, an ad blocker may be stopping the check.";
+  const check = { el: null, id: null, token: "", asking: false, waiting: [], script: null };
+  function tell(what) {
+    check.asking = what === "ask";
+    try { window.dispatchEvent(new CustomEvent("orchid:check", { detail: what })); } catch (e) {}
+  }
+  function answer(token, error) {
+    check.token = token || "";
+    const waiting = check.waiting.splice(0);
+    if (token && waiting.length) check.token = "";   // a token is good for one sign-in
+    for (const w of waiting) token ? w.ok(token) : w.no(error);
+  }
+  // Cloudflare's script, straight from them each time: a kept copy stops working when they update it
+  function turnstile() {
+    if (window.turnstile) return Promise.resolve(window.turnstile);
+    return check.script || (check.script = new Promise((ok, no) => {
+      const s = document.createElement("script");
+      const failed = () => { check.script = null; s.remove(); no(new Error(navigator.onLine === false ? NO_NET : NOT_SURE)); };
+      s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+      s.onload = () => window.turnstile ? ok(window.turnstile) : failed();
+      s.onerror = failed;
+      document.head.appendChild(s);
+    }));
+  }
+  // starts the check, in el if the page gave one; nothing to do with no key or on a signed-in device
+  async function prove(el) {
+    if (el) check.el = el;
+    if (!TURNSTILE_KEY || check.id != null || (await session())) return;
+    const t = await turnstile();
+    if (check.id != null) return;
+    if (!check.el) check.el = document.body.appendChild(document.createElement("div"));
+    check.id = t.render(check.el, {
+      sitekey: TURNSTILE_KEY, action: "join", appearance: "interaction-only",
+      size: check.el.clientWidth && check.el.clientWidth < 300 ? "compact" : "flexible",
+      callback: token => { tell("done"); answer(token); },
+      "expired-callback": () => { check.token = ""; },
+      "error-callback": () => { tell("done"); answer("", new Error(NOT_SURE)); return true; },
+      "unsupported-callback": () => answer("", new Error("This browser cannot run the check that keeps programs out. Try a newer browser.")),
+      "before-interactive-callback": () => tell("ask"),
+      "after-interactive-callback": () => tell("done"),
+    });
+  }
+  // the token for one sign-in, waiting for the check if it has not finished; undefined with no key
+  async function person() {
+    if (!TURNSTILE_KEY) return undefined;
+    await prove();
+    if (check.token) { const t = check.token; check.token = ""; return t; }
+    return new Promise((ok, no) => {
+      const w = { ok, no };
+      check.waiting.push(w);
+      (function wait() {
+        setTimeout(() => {
+          if (!check.waiting.includes(w)) return;
+          if (check.asking) return wait();   // somebody is looking at the box: give them the time
+          check.waiting.splice(check.waiting.indexOf(w), 1);
+          no(new Error(navigator.onLine === false ? NO_NET : NOT_SURE));
+        }, 30000);
+      })();
+    });
+  }
+  // after the sign-in: signed in, the check goes away; refused, it runs again for the next try
+  function proved(ok) {
+    if (check.id == null || !window.turnstile) return;
+    check.token = "";
+    if (ok) { window.turnstile.remove(check.id); check.id = null; tell("done"); }
+    else window.turnstile.reset(check.id);
   }
   async function rpc(name, args) {
     if (!(await session())) {
-      const { error } = await sb.auth.signInAnonymously();
+      const captchaToken = await person();
+      const { error } = await sb.auth.signInAnonymously({ options: { captchaToken } });
+      proved(!error);
       if (error) throw new Error(plain(error));
     }
     const { data, error } = await sb.rpc(name, args);
@@ -376,6 +457,7 @@
   O.cloud = {
     status: "idle", changed, flush, pull, joinWithCode, createSchool, claim, codes, formatCode,
     isShared, canAdmin, schools: mySchools, clash, settle,
+    check: el => prove(el).catch(() => {}),
   };
 
   /* ---------- start: send what waited, bring the school down, then keep listening ---------- */

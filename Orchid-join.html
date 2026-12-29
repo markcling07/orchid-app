@@ -116,6 +116,11 @@ a{color:var(--accent-ink)}
 .here .on{font-weight:500}
 .here .os{display:block;font-size:12px;opacity:.8}
 
+/* the box Cloudflare shows when it is unsure a person is joining; nothing to see the rest of the time.
+   The side padding gives way on a narrow phone, so the 300px box still fits. */
+.check{padding:0 min(18px,calc((100% - 300px)/2))}
+.check.shown{padding-bottom:18px;display:flex;flex-direction:column;gap:8px}
+
 .legal{color:var(--ink-4);font-size:12px;text-align:center}
 .err{color:var(--crit);font-size:12px}
 </style>
@@ -137,6 +142,10 @@ a{color:var(--accent-ink)}
       <p class="sub" id="sub"></p>
     </div>
     <div class="card-b" id="body"></div>
+    <div class="check" id="check">
+      <p class="hint" id="checkHint" hidden>One quick check before you join: tick the box to show you are a person.</p>
+      <div id="checkBox"></div>
+    </div>
   </div>
 
   <p class="legal" id="legal">Everything here is kept in this browser. Open the same browser to come back to it.</p>
@@ -144,7 +153,7 @@ a{color:var(--accent-ink)}
 
 <script src="vendor/supabase.js"></script>
 <script src="orchid.js?v=3"></script>
-<script src="orchid-cloud.js?v=2"></script>
+<script src="orchid-cloud.js?v=3"></script>
 <script>
 /* ---------- the way in ----------
    Four steps: the school, the role, the year level, then who you are. The last step signs you in
@@ -413,6 +422,15 @@ function enter() {
   // an admin's link carries the school's code: Orchid-join.html?code=ABCD-EFGH
   if (CLOUD && p.get("code") && !st.school) st.code = p.get("code");
   if (CLOUD) $("legal").textContent = "Your school's program is saved online, and on this device for when you are offline.";
+  // a device joining for the first time is checked for a person; the box shows only if Cloudflare asks
+  if (CLOUD) {
+    addEventListener("orchid:check", e => {
+      const ask = e.detail === "ask";
+      $("checkHint").hidden = !ask;
+      $("check").classList.toggle("shown", ask || $("checkBox").offsetHeight > 0);   // a ticked box stays until the sign-in
+    });
+    CLOUD.check($("checkBox"));
+  }
   draw();
 })();
 </script>
