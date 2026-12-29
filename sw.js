@@ -6,7 +6,7 @@
    by URL) is left to the network.
 
    Bump VERSION when SHELL changes, so installed copies drop the old cache. */
-const VERSION = "orchid-v6";
+const VERSION = "orchid-v7";
 const SHELL = [
   "Orchid-landing.html", "Orchid-join.html", "Orchid-admin.html", "Orchid-teacher.html", "Orchid-student.html",
   "orchid.js?v=4", "orchid-cloud.js?v=5", "vendor/supabase.js", "manifest.json",

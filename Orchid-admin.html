@@ -1,5 +1,14 @@
 <meta charset="utf-8">
 <title>Orchid</title>
+<script>
+/* The schedule editor needs room, so a phone gets the rest of an admin's work at a size it can read:
+   people, the school's codes and PINs. Everything bigger, tablets included, gets the whole board. The
+   landing page's preview frame is only for looking, so it keeps the board. */
+if (Math.min(screen.width, screen.height) < 600 && window === top) {
+  document.documentElement.classList.add("phone");
+  document.head.appendChild(Object.assign(document.createElement("meta"), { name: "viewport", content: "width=device-width, initial-scale=1" }));
+}
+</script>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -358,6 +367,28 @@ footer a{color:var(--ink-2)}
 .wrap{max-width:none;padding:0 24px}
 .tgrid{grid-template-columns:70px repeat(var(--days,5),minmax(150px,1fr))}
 @media (max-width:900px){.wrap{padding:0 14px}}
+
+/* ---------- a phone: people, codes and PINs, without the schedule ---------- */
+.phone .masthead-in > .roles,.phone #tabs,.phone #bar,.phone #board,.phone footer,
+.phone .setup > .panel:not([data-phone]):not([data-join]):not([data-signin]){display:none}
+.phone main{padding-bottom:32px}
+.phone .board-note a{color:var(--accent-ink)}
+.phone .crest{display:flex;flex:1 1 100%;padding-left:0;border-left:0}
+.phone .setup{gap:14px;margin-top:14px;grid-template-columns:minmax(0,1fr)}
+.phone .panel-head{padding:14px 16px}
+.phone .form{padding:16px;grid-template-columns:minmax(0,1fr)}
+.phone .inp{font-size:16px;padding:11px 12px}   /* smaller than 16px and an iPhone zooms in on the field */
+.phone .btn-sm{padding:11px 14px;font-size:13px}
+/* a person is a line of a list, not a row of a table: the name, what they do under it, the button beside */
+.phone .ppl,.phone .ppl tbody{display:block}
+.phone .ppl thead{display:none}
+.phone .ppl tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--rule)}
+.phone .ppl tr:last-child{border-bottom:0}
+.phone .setup .ppl td{grid-column:1;padding:0;border:0;width:auto;white-space:normal;overflow-wrap:anywhere}
+.phone .ppl td:not(:first-child){color:var(--ink-3);font-size:12.5px}
+.phone .ppl td[data-l]::before{content:attr(data-l) " "}
+.phone .setup .ppl td:last-child:not(:first-child){grid-column:2;grid-row:1 / span 3}
+.phone .setup .ppl td[colspan]{grid-column:1 / -1}
 
 /* ---------- editor ---------- */
 .btn{
@@ -1254,7 +1285,8 @@ function loadOf(tid) {
 }
 
 /* ---------- state ---------- */
-const state = { role: "admin", view: "section", key: "", teacher: "", focus: null, paint: null,
+const PHONE = document.documentElement.classList.contains("phone");   // no schedule here: see the top of the page
+const state = { role: "admin", view: PHONE ? "setup" : "section", key: "", teacher: "", focus: null, paint: null,
   trayOpen: (() => { try { return localStorage.getItem(STORE + ".tray") !== "closed"; } catch (e) { return true; } })(),
   tsec: "", tmode: (() => { try { return localStorage.getItem(STORE + ".tmode") === "day" ? "day" : "week"; } catch (e) { return "week"; } })(),
   // a program is built one day at a time with every section side by side, so that is where a board opens
@@ -2814,6 +2846,7 @@ function renderSetup() {
     { key: "hue", label: "Color", type: "hue" },
   ];
   $("extra").innerHTML = `<div class="setup">
+    ${phoneNote()}
     ${joinPanel()}
     ${signInPanel()}
     <div class="panel">
@@ -2892,8 +2925,8 @@ function joinPanel() {
   for (const s of learners) (bySection[s.section || "No section"] ||= []).push(s);
   const row = (t, admitted) => `<tr>
     <td><b>${esc(t.name)}</b>${t.number ? ` <span class="note">#${esc(t.number)}</span>` : ""}</td>
-    <td>${esc(t.subject || "—")}</td>
-    <td>${esc(t.section || t.advisory || "—")}</td>
+    <td data-l="Learning area:">${esc(t.subject || "—")}</td>
+    <td data-l="Advisory:">${esc(t.section || t.advisory || "—")}</td>
     <td style="text-align:right">${admitted
       ? `<button type="button" class="btn btn-sm" data-drop="${esc(t.id)}" title="Take ${esc(t.name)} back off the board">Remove</button>`
       : `<button type="button" class="btn btn-sm btn-primary" data-admit="${esc(t.id)}">Add to the board</button>`}</td></tr>`;
@@ -2901,7 +2934,7 @@ function joinPanel() {
     <div class="panel-head"><div class="board-title">People</div>
       <div class="board-note">Teachers and learners who joined ${esc(Orchid.levelLabel(MANAGED.level))} through the sign-in page.
         Adding a teacher puts their card on the tray and makes them adviser of the section they named.</div></div>
-    <div class="scroll"><table>
+    <div class="scroll"><table class="ppl">
       <thead><tr><th>Teacher</th><th>Learning area</th><th>Advisory</th><th></th></tr></thead>
       <tbody>
         ${waiting.length ? `<tr><td colspan="4" class="note"><b>Waiting &middot; ${waiting.length}</b></td></tr>` + waiting.map(t => row(t, false)).join("") : ""}
@@ -2915,6 +2948,16 @@ function joinPanel() {
       : "No learner has joined this level yet."}</span></div>
   </div>`;
 }
+// what a phone leaves out, and where the schedule can still be looked at
+function phoneNote() {
+  if (!PHONE) return "";
+  const at = page => esc(MANAGED ? page + "?school=" + encodeURIComponent(MANAGED.school) + "&level=" + MANAGED.level : page);
+  return `<div class="panel" data-phone><div class="panel-head">
+    <div class="board-title">The schedule needs a bigger screen</div>
+    <div class="board-note">Open Orchid on a laptop or tablet to build or change it. ${MANAGED ? "Here you can add teachers" + (synced() ? ", see the school's codes and reset a PIN" : "") + ". " : ""}You can
+      still look at it on the <a href="${at("Orchid-teacher.html")}">teacher</a> and <a href="${at("Orchid-student.html")}">student</a> pages.</div></div></div>`;
+}
+
 /* ---------- how people get in ----------
    The school's two codes, and a new PIN for somebody who forgot theirs or lost a phone. Only a school
    that syncs has either. Any admin can do this for anyone in the school, whatever level they are in. */
@@ -2947,8 +2990,8 @@ function pinFound() {
   const all = [["Admin", reg.admins], ["Teacher", reg.teachers], ["Student", reg.students]].flatMap(([role, list]) =>
     list.filter(p => p.school === MANAGED.school && p.name.toLowerCase().includes(q)).map(p => ({ role, p })))
     .sort((a, b) => a.p.name.localeCompare(b.p.name) || a.p.level - b.p.level);
-  if (!all.length) return `<table><tbody><tr><td class="note">Nobody in this school has that name.</td></tr></tbody></table>`;
-  return `<table><tbody>${all.slice(0, 12).map(({ role, p }) => `<tr>
+  if (!all.length) return `<table class="ppl"><tbody><tr><td class="note">Nobody in this school has that name.</td></tr></tbody></table>`;
+  return `<table class="ppl"><tbody>${all.slice(0, 12).map(({ role, p }) => `<tr>
     <td><b>${esc(p.name)}</b></td>
     <td class="note">${role} &middot; ${esc(Orchid.levelLabel(p.level))}${p.section ? " &middot; " + esc(p.section) : ""}</td>
     <td style="text-align:right">${me && me.id === p.id ? `<span class="note">You</span>`
